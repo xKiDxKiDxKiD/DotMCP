@@ -173,11 +173,14 @@ def agent_payload(row, run, *, include_prompt=False, include_output=True, cancel
         cfg["requested_model"], cfg["requested_effort"], act_model, act_effort,
         execution_mode=run["execution_mode"],
     )
-    if cfg["requested_env"] == "local_windows":
-        if act_env and act_env != "local_windows":
-            status, warning = "mismatch", "；".join(filter(None, (warning, f"要求 local_windows，实际 {act_env}")))
+    requested = cfg["requested_env"]
+    if requested in ("local_windows", "local_linux"):
+        if act_env and act_env != requested:
+            status, warning = "mismatch", "；".join(filter(None, (warning, f"要求 {requested}，实际 {act_env}")))
         elif not act_env and status != "mismatch":
-            status, warning = "unknown", "尚未报备实际 Windows 环境"
+            status, warning = "unknown", f"尚未报备实际 {requested} 环境"
+    if requested == "local_linux" and act_model == "script" and status == "matched":
+        status, warning = "unknown", "Script execution only. No model was invoked."
     if row["status"] == "queued":
         status, warning = "pending", ""
     data = {key: row[key] for key in (
@@ -311,6 +314,19 @@ class AgentRuntime:
         for artifact_id in artifact_ids:
             read_artifact_meta(conn, artifact_id)
             conn.execute("INSERT OR IGNORE INTO agent_inputs VALUES (?, ?)", (agent_id, artifact_id))
+
+    def local_received(self, run_id):
+        """Record an in-process receipt independently of Dot webhooks."""
+        with closing(self.connect()) as conn, conn:
+            conn.execute("BEGIN IMMEDIATE")
+            changed = conn.execute(
+                "UPDATE agent_runs SET dispatch_state='local_received' WHERE id=? AND dispatch_state='pending'",
+                (run_id,),
+            )
+            if changed.rowcount != 1:
+                raise RuntimeErrorDetail("Missing or already delivered run")
+            record_event(conn, run_id, None, "local_receive", {"summary": "Local Linux receipt"}, time.time())
+        self.changed()
 
     def delivered(self, run_id, results):
         state = "delivered" if any(result["ok"] for result in results) else "failed"

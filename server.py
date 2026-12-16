@@ -1281,7 +1281,7 @@ def dispatch_native_run(http_client, run_id, cursor):
     return task
 
 
-async def spawn_native_run(http_client, args):
+async def spawn_native_run(http_client, args, *, local_receiver=None):
     title = require_text(args, "run_title", 300)
     mode = args.get("execution_mode", "subagent")
     if mode not in ("subagent", "direct"):
@@ -1308,6 +1308,10 @@ async def spawn_native_run(http_client, args):
         )
         runtime.insert_run(conn, run_id, mode, agents, now_ts())
     notify_state_change()
+    if local_receiver is not None:
+        # A Python-only callback. RPC arguments cannot select a local worker.
+        local_receiver(run_id)
+        return {"ok": True, "run_id": run_id, "agent_ids": [agent["id"] for agent in agents]}
     task = dispatch_native_run(http_client, run_id, cursor)
     try:
         await asyncio.wait_for(asyncio.shield(task), timeout=8.0)

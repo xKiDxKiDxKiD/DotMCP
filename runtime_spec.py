@@ -62,6 +62,11 @@ ENVIRONMENT_SPECS: Dict[str, Dict[str, str]] = {
         ),
         "dot_phrase": "已授权的本地 Mac",
     },
+    "local_linux": {
+        "label": "Native Linux",
+        "desc": "Use the authorized Linux host only. Do not substitute WSL or a cloud machine.",
+        "dot_phrase": "Native Linux (local_linux). Stop and ask if the host is unavailable.",
+    },
     "local_windows": {
         "label": "本地 Windows",
         "desc": "操作在线且已授权的本地 Windows，支持指定 workdir 和 read_only。无法访问时请报告，不改用 Mac 或云电脑。",
@@ -89,7 +94,7 @@ ENVIRONMENT_SPECS: Dict[str, Dict[str, str]] = {
     },
 }
 
-LOCAL_ENVIRONMENTS = ("local_mac", "local_windows")
+LOCAL_ENVIRONMENTS = ("local_mac", "local_windows", "local_linux")
 ALL_ENVIRONMENTS = tuple(ENVIRONMENT_SPECS.keys())
 
 KNOWN_PLUGINS = (
@@ -178,6 +183,8 @@ def normalize_env(raw: str) -> str:
         "cloud": "cloud_computer",
         "computer": "cloud_computer",
         "debian": "cloud_computer",
+        "native_linux": "local_linux",
+        "local_ubuntu": "local_linux",
         "mac": "local_mac",
         "local": "local_mac",
         "browser": "web_browser",
@@ -286,7 +293,7 @@ def validate_and_lint_agents(
             if re.search(r"\b(cuda|nvidia|torch\.cuda|gpu 加速)\b", low_prompt):
                 warnings.append(f"[{role}] 云电脑无 GPU，prompt 中提及 CUDA/GPU 可能无法执行。")
         if workdir and env not in LOCAL_ENVIRONMENTS:
-            warnings.append(f"[{role}] 指定了 workdir='{workdir}'，但当前环境为 '{env}'（workdir 仅在 local_mac / local_windows 下生效）。")
+            warnings.append(f"[{role}] 指定了 workdir='{workdir}'，但当前环境为 '{env}'（workdir 仅在 local_mac / local_windows / local_linux 下生效）。")
         if any(tag in prompt for tag in ("[CMD]", "[PROMPT_START]", "CODEX_THREAD_ID")):
             warnings.append(f"[{role}] prompt 包含僵硬协议标签或内部标识，建议改为自然语言。")
 
@@ -485,12 +492,12 @@ ORCHESTRATOR_TOOLS: List[Dict[str, Any]] = [
                                 "default": "cloud_computer",
                                 "description": (
                                     "运行面：cloud_computer（默认 Debian 13 云电脑，9 核/9.7G/18G，无 GPU，终端出网受限）；"
-                                    "local_mac / local_windows（已授权本地 Mac / Windows，配合 workdir/read_only）；"
+                                    "local_mac / local_windows / local_linux（已授权本地 Mac / Windows / Linux，配合 workdir/read_only）；"
                                     "web_browser（公网浏览器）；computer_and_web（联网+云电脑）；"
                                     "reasoning（纯深度思考，不开电脑不联网）；auto（自动）。"
                                 ),
                             },
-                            "workdir": {"type": "string", "description": "可选：仅 local_mac / local_windows 生效，指定工作目录或并行隔离目录。"},
+                            "workdir": {"type": "string", "description": "可选：仅 local_mac / local_windows / local_linux 生效，指定工作目录或并行隔离目录。"},
                             "read_only": {"type": "boolean", "default": False, "description": "可选：声明仅只读审查，不修改文件。"},
                             "plugins": {
                                 "type": "array",
@@ -666,7 +673,7 @@ DOT_WORKER_TOOLS: List[Dict[str, Any]] = [
                 "agent_id": {"type": "string", "description": "任务正文里的 agent_id"},
                 "actual_model": {"type": "string", "description": f"实际启动的完整模型名或 ID，如 {ASTRA} 或 gpt-6.3-astra"},
                 "actual_effort": {"type": "string", "description": "实际使用的思考强度，如 medium。按实际值回报"},
-                "actual_environment": {"type": "string", "description": "可选：实际运行环境（cloud_computer / local_mac / local_windows / web_browser / reasoning 等）"},
+                "actual_environment": {"type": "string", "description": "可选：实际运行环境（cloud_computer / local_mac / local_windows / local_linux / web_browser / reasoning 等）"},
                 "note": {"type": "string", "description": "可选：简短补充说明"},
                 "ack_control_ids": _ACK_CONTROL_PROP,
             },
@@ -812,11 +819,13 @@ def studio_tool(name, actions, description):
 
 
 ORCHESTRATOR_INSTRUCTIONS += """
+For native Ubuntu request local_linux only with an existing authorized Linux worker.
 For blocking questions use internal_answer status, then answer once with question_seq and message.
 Never paste reminders into chat. Check acknowledged separately. For visual work choose one revision,
 plan a studio_file transfer with its byte size, SHA-256 and review checks. Verify, retrieve and inspect
 before approve. Require the user's approval and evidence for every check. Never infer device QA."""
 DOT_INSTRUCTIONS += """
+For local_linux never substitute WSL, Windows, Mac or cloud. Ask if native access cannot be verified.
 On a control event read get_pending_runs for that run and acknowledge only handled IDs via ack_control_ids.
 For a planned studio_file upload read status, put only missing zero-based blocks with base64 data and
 hex part_sha256, then report progress. Do not send a chat reminder."""

@@ -33,3 +33,15 @@ On the trusted controller host, run `python studio_control.py --database DB --cl
 For a pending question with an approved answer, add `--answer QUESTION_SEQ` and provide the answer on standard input as UTF-8. The controller rechecks the subscription and uses the same control path. If delivery fails, read status and inspect the pending control. Never repeat a submission to wake a worker.
 
 기존 수신기의 원장과 구독을 확인한 뒤 승인된 답만 내부 경로로 보냅니다. 작업자 쪽에 총괄 권한을 추가할 필요가 없습니다.
+
+## Native Linux · 네이티브 Linux
+
+Select `local_linux` for an authorized native Linux host. The alias `local_ubuntu` maps to the same target. WSL and cloud workers remain separate. Selecting a target does not grant device access.
+
+In a fresh, private checkout with Python 3.12 and the project dependencies, run
+`python linux_proof.py --dispatch HEX` with a random 64-character lowercase hexadecimal challenge.
+The in-process worker reads one attached challenge, hashes its bytes and returns a linked JSON file.
+It accepts no shell commands or filesystem paths. Run `python linux_proof.py` to inspect the saved receipt.
+Existing proof directories block replay. Keep the directory private.
+
+Linux 실행과 파일 회수는 별도 원장에 기록합니다. 내장 시험은 모델을 호출하지 않으며 Dot 계정의 구독이나 원격 수신을 검증하지 않습니다.

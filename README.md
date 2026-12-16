@@ -4,6 +4,8 @@ Finish one visual task at a time. Send instructions through DotMCP, resume large
 
 시각 작업을 한 건씩 끝냅니다. DotMCP로 지시를 보내고, 대용량 파일은 이어받고, 결과를 검수한 뒤 작업을 마칩니다.
 
+Windows · macOS · Native Linux
+
 [Workflow · 사용법](STUDIO.md) · [Upstream · 원본](https://github.com/gulagala001/DotMCP)
 
 ---
