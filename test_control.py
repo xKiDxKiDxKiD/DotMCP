@@ -1,4 +1,5 @@
 """Local transaction tests; no external delivery."""
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -50,7 +51,7 @@ class ControlTest(unittest.IsolatedAsyncioTestCase):
             for aid in (first, second):
                 server.runtime.report("agent_ask", dict(agent_id=aid, question="permission?"))
             server.runtime.report("agent_start", dict(agent_id=first, actual_model=ASTRA, actual_effort="high"))
-            with server.db_connect() as conn:
+            with closing(server.db_connect()) as conn, conn:
                 self.assertIsNone(conn.execute("SELECT pending_question FROM agents WHERE id=?", (first,)).fetchone()[0])
                 conn.execute("UPDATE agents SET pending_question=? WHERE id=?", ('{"question":"old"}', first))
             pending = server.runtime.pending(dict(run_id=rid))["runs"][0]["agents"]

@@ -29,6 +29,7 @@ from starlette.routing import Route
 from agent_runtime import (
     SCHEMA as AGENT_SCHEMA, TERMINAL, AgentRuntime, RuntimeErrorDetail, integer, new_id, require_text, string_list,
 )
+import studio
 from runtime_spec import (
     ASTRA, DOT_INSTRUCTIONS, DOT_WORKER_TOOLS, ENVIRONMENT_SPECS, MODEL_SPECS, ORCHESTRATOR_INSTRUCTIONS,
     ORCHESTRATOR_TOOLS, format_dot_control_body, format_dot_dispatch_body, validate_and_lint_agents,
@@ -151,7 +152,7 @@ def db_connect() -> sqlite3.Connection:
 
 
 def init_db() -> None:
-    with db_connect() as conn:
+    with closing(db_connect()) as conn, conn:
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS clients (
@@ -262,7 +263,7 @@ runtime = AgentRuntime(lambda: db_connect(), notify_state_change)
 
 
 def get_client(client_id: str) -> Optional[Dict[str, Any]]:
-    with db_connect() as conn:
+    with closing(db_connect()) as conn, conn:
         row = conn.execute("SELECT * FROM clients WHERE client_id = ?", (client_id,)).fetchone()
         if not row:
             return None
@@ -303,7 +304,7 @@ def issue_token_pair(client_id: str, scope: str, resource: str) -> Dict[str, Any
     now = now_ts()
     access_raw = "dot_at_" + secrets.token_urlsafe(40)
     refresh_raw = "dot_rt_" + secrets.token_urlsafe(48)
-    with db_connect() as conn:
+    with closing(db_connect()) as conn, conn:
         conn.execute(
             "INSERT INTO access_tokens (token_hash, client_id, scope, expires_at, resource) VALUES (?, ?, ?, ?, ?)",
             (sha256_hex(access_raw), client_id, scope, now + ACCESS_TOKEN_TTL, resource),
@@ -330,7 +331,7 @@ def validate_bearer(request: Request, resource: str) -> Optional[Dict[str, Any]]
         return {"client_id": "local-agy", "scope": ORCHESTRATOR_SCOPE, "local": True}
     h = sha256_hex(token)
     now = now_ts()
-    with db_connect() as conn:
+    with closing(db_connect()) as conn, conn:
         row = conn.execute(
             "SELECT client_id, scope, expires_at, revoked, resource FROM access_tokens WHERE token_hash = ?",
             (h,),
@@ -474,14 +475,14 @@ def sign_standard_webhook(
 
 
 def latest_cursor() -> str:
-    with db_connect() as conn:
+    with closing(db_connect()) as conn, conn:
         row = conn.execute("SELECT MAX(seq) AS m FROM event_log").fetchone()
     return str(int(row["m"] or 0))
 
 
 def active_subscriptions(event_name: Optional[str] = None) -> List[Dict[str, Any]]:
     now = now_ts()
-    with db_connect() as conn:
+    with closing(db_connect()) as conn, conn:
         if event_name:
             rows = conn.execute(
                 "SELECT * FROM subscriptions WHERE event_name = ? AND expires_at > ?",
@@ -515,9 +516,12 @@ async def deliver_event_webhooks(
     channel: str,
     thread_id: str,
     data: Dict[str, Any],
+    single_target=None,
 ) -> List[Dict[str, Any]]:
     subs = [s for s in active_subscriptions(event_name) if s["delivery_mode"] == "webhook" and _sub_matches(s, channel, thread_id)]
     results: List[Dict[str, Any]] = []
+    if single_target is not None and [sub["id"] for sub in subs] != [single_target]:
+        return results
     if not subs:
         return results
 
@@ -554,7 +558,8 @@ async def deliver_event_webhooks(
     for sub in subs:
         ok = False
         last_status = "error"
-        for attempt in range(3):
+        attempts = 1 if single_target is not None else 3
+        for attempt in range(attempts):
             # Official spec: webhook-id MUST equal eventId; fresh timestamp+signature on each retry
             headers = sign_standard_webhook(
                 sub["secret"],
@@ -572,10 +577,10 @@ async def deliver_event_webhooks(
                     break
             except Exception as exc:
                 last_status = f"ERR {type(exc).__name__}"
-            if attempt < 2:
+            if attempt + 1 < attempts:
                 await asyncio.sleep(1.5 * (2 ** attempt))
 
-        with db_connect() as conn:
+        with closing(db_connect()) as conn, conn:
             conn.execute(
                 "UPDATE subscriptions SET last_delivery_at = ?, last_delivery_status = ? WHERE id = ?",
                 (now_ts(), last_status, sub["id"]),
@@ -605,7 +610,7 @@ def create_or_append_gemini_message(
     mid = "m_" + secrets.token_hex(8)
     ch = (channel or "default").strip() or "default"
 
-    with (nullcontext(connection) if connection else db_connect()) as conn:
+    with (nullcontext(connection) if connection else closing(db_connect())) as conn, (nullcontext() if connection else conn):
         if tid:
             row = conn.execute("SELECT id, subject, channel FROM threads WHERE id = ?", (tid,)).fetchone()
             if not row:
@@ -665,7 +670,7 @@ def append_dot_reply(*, thread_id: str, body: str, models_used: str = "", struct
     tid = thread_id.strip()
     mid = "m_" + secrets.token_hex(8)
 
-    with db_connect() as conn:
+    with closing(db_connect()) as conn, conn:
         row = conn.execute("SELECT * FROM threads WHERE id = ?", (tid,)).fetchone()
         if not row:
             # Create thread gracefully if Dot replies with an unknown ID
@@ -704,7 +709,7 @@ def append_dot_reply(*, thread_id: str, body: str, models_used: str = "", struct
 def update_dot_progress(*, thread_id: str, note: str) -> Dict[str, Any]:
     now = now_ts()
     tid = thread_id.strip()
-    with db_connect() as conn:
+    with closing(db_connect()) as conn, conn:
         row = conn.execute("SELECT id FROM threads WHERE id = ?", (tid,)).fetchone()
         if not row:
             return {"ok": False, "error": f"Thread not found: {tid}"}
@@ -714,7 +719,7 @@ def update_dot_progress(*, thread_id: str, note: str) -> Dict[str, Any]:
 
 
 def get_thread_full(thread_id: str, *, include_run=False) -> Optional[Dict[str, Any]]:
-    with db_connect() as conn:
+    with closing(db_connect()) as conn, conn:
         t = conn.execute("SELECT * FROM threads WHERE id = ?", (thread_id,)).fetchone()
         if not t:
             return None
@@ -759,7 +764,7 @@ def get_thread_full(thread_id: str, *, include_run=False) -> Optional[Dict[str, 
 
 
 def list_all_threads_snapshot(limit: int = 50) -> Dict[str, Any]:
-    with db_connect() as conn:
+    with closing(db_connect()) as conn, conn:
         trows = conn.execute("SELECT id FROM threads ORDER BY updated_at DESC LIMIT ?", (limit,)).fetchall()
     threads = [t for r in trows if (t := get_thread_full(r["id"])) is not None]
     subs = active_subscriptions()
@@ -1221,7 +1226,7 @@ async def handle_events_subscribe(
         refresh_before_val = iso_utc(expires_at)
 
     # Idempotent upsert by deterministic subscription id
-    with db_connect() as conn:
+    with closing(db_connect()) as conn, conn:
         conn.execute(
             """
             INSERT INTO subscriptions (id, client_id, event_name, arguments_json, delivery_mode, callback_url, secret, expires_at, created_at, last_delivery_at, last_delivery_status)
@@ -1253,12 +1258,12 @@ _WORKER_NAMES = {tool["name"] for tool in DOT_WORKER_TOOLS} | _WORKER_LEGACY
 _ORCHESTRATOR_NAMES = {tool["name"] for tool in ORCHESTRATOR_TOOLS}
 
 
-async def deliver_saved_event(http_client, cursor):
+async def deliver_saved_event(http_client, cursor, *, single_target=None):
     with closing(db_connect()) as conn:
         event = conn.execute("SELECT * FROM event_log WHERE seq = ?", (cursor,)).fetchone()
     return await deliver_event_webhooks(
         http_client, event_id=event["event_id"], event_name=event["event_name"], cursor=str(event["seq"]),
-        channel=event["channel"], thread_id=event["thread_id"], data=json.loads(event["payload_json"]),
+        channel=event["channel"], thread_id=event["thread_id"], data=json.loads(event["payload_json"]), single_target=single_target,
     )
 
 
@@ -1364,9 +1369,19 @@ async def wait_native_runs(args):
     }
 
 
-async def steer_native_run(http_client, args, *, sender="gemini"):
+async def steer_native_run(http_client, args, *, sender="gemini", internal=False):
     with closing(db_connect()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
+        if internal:
+            result = studio.answer_state(conn, args)
+            if result is not None:
+                return result
+            args = {key: args[key] for key in ("run_id", "agent_id", "action", "message")}
+            subs = active_subscriptions("task.dispatched")
+            target = conn.execute("SELECT channel FROM threads WHERE id=?", (args["run_id"],)).fetchone()
+            studio.check(len(subs) == 1 and subs[0]["delivery_mode"] == "webhook"
+                         and target and _sub_matches(subs[0], target[0], args["run_id"]),
+                         "Expected one matching active webhook")
         run, controls = runtime.control(conn, args)
         body = format_dot_control_body(
             run_id=run["id"], run_title=run["title"], agent_id=args.get("agent_id", ""),
@@ -1378,6 +1393,10 @@ async def steer_native_run(http_client, args, *, sender="gemini"):
             body=body, thread_id=run["id"], connection=conn, sender=sender, is_control=True,
         )
     notify_state_change()
+    if internal:
+        results = await deliver_saved_event(http_client, cursor, single_target=subs[0]["id"])
+        return dict(run_id=run["id"], control_id=controls[0]["id"], controls=controls,
+                    queued=True, webhook_deliveries=results, acknowledged=False)
     results = await deliver_saved_event(http_client, cursor)
     return {"ok": True, "run_id": run["id"], "controls": controls, "webhook_deliveries": results}
 
@@ -1417,6 +1436,10 @@ async def handle_role_tool(http_client, name, args, *, orchestrator, local):
             result = await spawn_native_run(http_client, args)
         elif name == "wait_subagents":
             result = await wait_native_runs(args)
+        elif name == "internal_answer":
+            result = await steer_native_run(http_client, args, internal=True)
+        elif name == "studio_file":
+            result = studio.transfer(db_connect, args, worker=not orchestrator)
         elif name == "steer_subagent":
             result = await steer_native_run(http_client, args)
         elif name == "list_subagents":
@@ -1528,7 +1551,7 @@ async def dispatch_jsonrpc_message(
         canonical_args = json.dumps(arguments if isinstance(arguments, dict) else {}, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
         delivery = params.get("delivery") or {}
         cb_url = str(delivery.get("url") or delivery.get("callbackUrl") or "").strip()
-        with db_connect() as conn:
+        with closing(db_connect()) as conn, conn:
             if sub_id:
                 conn.execute("DELETE FROM subscriptions WHERE id = ? AND client_id = ?", (sub_id, claims["client_id"]))
             elif event_name and cb_url:
@@ -1546,7 +1569,7 @@ async def dispatch_jsonrpc_message(
         cursor_raw = params.get("cursor")
         since_seq = int(cursor_raw) if (cursor_raw is not None and str(cursor_raw).isdigit()) else 0
         limit = max(1, min(50, int(params.get("limit") or 20)))
-        with db_connect() as conn:
+        with closing(db_connect()) as conn, conn:
             rows = conn.execute(
                 "SELECT seq, event_id, event_name, payload_json, created_at FROM event_log WHERE event_name = ? AND seq > ? ORDER BY seq ASC LIMIT ?",
                 (event_name, since_seq, limit),
@@ -1639,7 +1662,7 @@ async def oauth_register(request: Request) -> JSONResponse:
     client_id = "dcr_" + secrets.token_urlsafe(18)
     client_secret = ("sec_" + secrets.token_urlsafe(32)) if auth_method != "none" else ""
     now = int(now_ts())
-    with db_connect() as conn:
+    with closing(db_connect()) as conn, conn:
         conn.execute(
             "INSERT INTO clients (client_id, client_secret_hash, client_name, redirect_uris, token_endpoint_auth_method, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (client_id, sha256_hex(client_secret) if client_secret else "", client_name, json.dumps(redirect_uris), auth_method, now),
@@ -1867,7 +1890,7 @@ async def oauth_authorize_post(request: Request) -> Response:
 
     clear_login_failures(ip)
     code_raw = "dot_code_" + secrets.token_urlsafe(32)
-    with db_connect() as conn:
+    with closing(db_connect()) as conn, conn:
         conn.execute(
             "INSERT INTO auth_codes (code_hash, client_id, redirect_uri, code_challenge, scope, resource, expires_at, used) VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
             (sha256_hex(code_raw), client_id, redirect_uri, code_challenge, scope, resource, now_ts() + AUTH_CODE_TTL),
@@ -1908,7 +1931,7 @@ async def oauth_token(request: Request) -> JSONResponse:
             return JSONResponse({"error": "invalid_request"}, status_code=400)
         code_h = sha256_hex(code_raw)
         now = now_ts()
-        with db_connect() as conn:
+        with closing(db_connect()) as conn, conn:
             row = conn.execute("SELECT * FROM auth_codes WHERE code_hash = ?", (code_h,)).fetchone()
             if not row or row["used"] or float(row["expires_at"]) <= now:
                 return JSONResponse({"error": "invalid_grant"}, status_code=400)
@@ -1937,7 +1960,7 @@ async def oauth_token(request: Request) -> JSONResponse:
             return JSONResponse({"error": "invalid_request"}, status_code=400)
         rt_h = sha256_hex(rt_raw)
         now = now_ts()
-        with db_connect() as conn:
+        with closing(db_connect()) as conn, conn:
             row = conn.execute("SELECT * FROM refresh_tokens WHERE token_hash = ?", (rt_h,)).fetchone()
             if not row:
                 return JSONResponse({"error": "invalid_grant"}, status_code=400)

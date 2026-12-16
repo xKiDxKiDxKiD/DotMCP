@@ -793,3 +793,38 @@ DOT_WORKER_TOOLS: List[Dict[str, Any]] = [
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True},
     },
 ]
+
+# Fork extensions use the existing authenticated role endpoints.
+def studio_tool(name, actions, description):
+    fields = {key: {"type": "string"} for key in ("run_id", "agent_id")}
+    fields["action"] = {"type": "string", "enum": actions}
+    if name == "internal_answer":
+        fields.update(question_seq={"type": "integer"}, message={"type": "string"})
+    else:
+        fields.update(index={"type": "integer"}, data={"type": "string"},
+                      part_sha256={"type": "string"})
+        if "plan" in actions:
+            fields.update(size={"type": "integer"}, sha256={"type": "string"},
+                          revision={"type": "string"}, checks={"type": "array", "items": {"type": "string"}},
+                          evidence={"type": "object", "additionalProperties": {"type": "string"}})
+    return dict(name=name, description=description, inputSchema=dict(
+        type="object", properties=fields, required=["action", "run_id", "agent_id"], additionalProperties=False))
+
+
+ORCHESTRATOR_INSTRUCTIONS += """
+For blocking questions use internal_answer status, then answer once with question_seq and message.
+Never paste reminders into chat. Check acknowledged separately. For visual work choose one revision,
+plan a studio_file transfer with its byte size, SHA-256 and review checks. Verify, retrieve and inspect
+before approve. Require the user's approval and evidence for every check. Never infer device QA."""
+DOT_INSTRUCTIONS += """
+On a control event read get_pending_runs for that run and acknowledge only handled IDs via ack_control_ids.
+For a planned studio_file upload read status, put only missing zero-based blocks with base64 data and
+hex part_sha256, then report progress. Do not send a chat reminder."""
+ORCHESTRATOR_TOOLS.extend([
+    studio_tool("internal_answer", ["status", "answer"],
+                "Read latest blocking question sequence and ACK or answer once via the native control mailbox."),
+    studio_tool("studio_file", ["plan", "status", "put", "verify", "get", "approve", "abandon"],
+                "One file per run. Plan revision, size, sha256 and checks. Upload blocks. Verify, get, then approve with matching sha256 and evidence keyed by check."),
+])
+DOT_WORKER_TOOLS.append(studio_tool("studio_file", ["status", "put", "get"],
+                                   "Transfer approved file blocks by index. Read status for block_size and missing indices."))

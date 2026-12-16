@@ -1,3 +1,13 @@
+# DotMCP Studio
+
+Finish one visual task at a time. Send instructions through DotMCP, resume large transfers, and review the result before sign-off.
+
+시각 작업을 한 건씩 끝냅니다. DotMCP로 지시를 보내고, 대용량 파일은 이어받고, 결과를 검수한 뒤 작업을 마칩니다.
+
+[Workflow · 사용법](STUDIO.md) · [Upstream · 원본](https://github.com/gulagala001/DotMCP)
+
+---
+
 # DotMCP
 
 **有了 DotMCP，主代理就能像调用本地子代理一样，通过 MCP 调用 ChatGPT Dot 的原生子代理。**
