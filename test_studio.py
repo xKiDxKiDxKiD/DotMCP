@@ -110,3 +110,38 @@ class StudioTest(unittest.IsolatedAsyncioTestCase):
             self.file("approve", sha256=sha, evidence={"crop": "ok"})
         review = self.file("approve", sha256=sha, evidence={"crop": "frame 7", "audio": "device A"})
         self.assertEqual(review["phase"], "approved")
+
+    async def test_controller(self):
+        import io
+        import sys
+        import studio_control
+
+        server.runtime.report("agent_ask", dict(self.report, question="Which cut?"))
+        with patch.object(server, "validate_webhook_url", return_value=(True, "")):
+            client = httpx.AsyncClient(transport=httpx.MockTransport(lambda req: httpx.Response(
+                200, json={"challenge": json.loads(req.content)["challenge"]})))
+            async with client:
+                res = await server.handle_events_subscribe(client, "desktop", 1, {
+                    "name": "task.dispatched", "delivery": {"url": "https://example.invalid/events",
+                    "secret": "whsec_" + base64.b64encode(bytes(32)).decode()}})
+                self.assertIn("result", res)
+        state, _ = studio_control.inspect(server.DB_PATH, self.target, "desktop")
+        with self.assertRaises(studio.RuntimeErrorDetail):
+            studio_control.inspect(server.DB_PATH, self.target, "other")
+        args = ["studio_control", "--database", str(server.DB_PATH), "--client", "desktop",
+                self.target["run_id"], self.target["agent_id"], "--answer", str(state["question_seq"])]
+        events = []
+
+        def offline(request):
+            events.append(json.loads(request.content))
+            return httpx.Response(503)
+
+        transport = httpx.AsyncClient(transport=httpx.MockTransport(offline))
+        with patch.object(sys, "argv", args), patch.object(sys, "stdin") as source, \
+                patch.object(httpx, "AsyncClient", return_value=transport), patch("builtins.print"):
+            source.buffer = io.BytesIO(b"Use the selected cut")
+            await studio_control.main()
+            await studio_control.main()
+        self.assertEqual(len(events), 1)
+        self.assertIn("Use the selected cut", events[0]["data"]["body"])
+        self.assertFalse(studio_control.inspect(server.DB_PATH, self.target, "desktop")[0]["acknowledged"])

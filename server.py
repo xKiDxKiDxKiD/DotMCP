@@ -1369,7 +1369,7 @@ async def wait_native_runs(args):
     }
 
 
-async def steer_native_run(http_client, args, *, sender="gemini", internal=False):
+async def steer_native_run(http_client, args, *, sender="gemini", internal=False, expected_subscription=None):
     with closing(db_connect()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
         if internal:
@@ -1380,6 +1380,7 @@ async def steer_native_run(http_client, args, *, sender="gemini", internal=False
             subs = active_subscriptions("task.dispatched")
             target = conn.execute("SELECT channel FROM threads WHERE id=?", (args["run_id"],)).fetchone()
             studio.check(len(subs) == 1 and subs[0]["delivery_mode"] == "webhook"
+                         and (expected_subscription is None or subs[0]["id"] == expected_subscription)
                          and target and _sub_matches(subs[0], target[0], args["run_id"]),
                          "Expected one matching active webhook")
         run, controls = runtime.control(conn, args)

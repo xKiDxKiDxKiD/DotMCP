@@ -25,3 +25,11 @@ One open Studio review per database and one file per run. Other upstream runs ar
 The extensions are registered on fork startup. Existing installations stay unchanged. Use a separate database for trials and keep the previous installation for rollback.
 
 Offline checks use a mock webhook and synthetic bytes. Run `python -m unittest test_control test_flow test_windows test_studio` with the upstream dependencies on Python 3.12.
+
+## Local controller · 로컬 명령
+
+On the trusted controller host, run `python studio_control.py --database DB --client CLIENT RUN AGENT` to inspect the current question and acknowledgement. Supply the existing receiver database, expected subscription client, run ID and agent ID. Status opens SQLite read-only.
+
+For a pending question with an approved answer, add `--answer QUESTION_SEQ` and provide the answer on standard input as UTF-8. The controller rechecks the subscription and uses the same control path. If delivery fails, read status and inspect the pending control. Never repeat a submission to wake a worker.
+
+기존 수신기의 원장과 구독을 확인한 뒤 승인된 답만 내부 경로로 보냅니다. 작업자 쪽에 총괄 권한을 추가할 필요가 없습니다.
