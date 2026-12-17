@@ -9,6 +9,7 @@ import sqlite3
 import time
 from contextlib import closing
 
+from i18n import tr
 from runtime_spec import MAX_CONCURRENT_SUBAGENTS, compare_spec, normalize_effort, normalize_env, normalize_model
 
 TERMINAL = ("completed", "partial", "failed", "cancelled")
@@ -93,23 +94,26 @@ def as_json(value):
 def require_text(data, field, limit=MAX_TEXT_BYTES, *, optional=False, verbatim=False):
     value = data.get(field, "")
     if not isinstance(value, str):
-        raise RuntimeErrorDetail(f"{field} 必须是字符串。")
+        raise RuntimeErrorDetail(tr(f"{field}은 문자열이어야 합니다.", f"{field} must be a string."))
     if not optional and not value.strip():
-        raise RuntimeErrorDetail(f"{field} 不能为空。")
+        raise RuntimeErrorDetail(tr(f"{field}은 비워 둘 수 없습니다.", f"{field} cannot be empty."))
     if len(value.encode()) > limit:
-        raise RuntimeErrorDetail(f"{field} 超出 {limit} 字节。")
+        raise RuntimeErrorDetail(tr(f"{field}이 {limit}바이트를 초과했습니다.", f"{field} exceeds {limit} bytes."))
     return value if verbatim else value.strip()
 
 
 def string_list(values, field):
     if not isinstance(values, list) or any(not isinstance(value, str) or not value for value in values):
-        raise RuntimeErrorDetail(f"{field} 必须是非空字符串组成的数组。")
+        raise RuntimeErrorDetail(tr(f"{field}은 비어 있지 않은 문자열의 배열이어야 합니다.", f"{field} must be an array of nonempty strings."))
     return list(dict.fromkeys(values))
 
 
 def integer(value, field, minimum, maximum):
     if type(value) is not int or not minimum <= value <= maximum:
-        raise RuntimeErrorDetail(f"{field} 必须是 {minimum} 到 {maximum} 的整数。")
+        raise RuntimeErrorDetail(tr(
+            f"{field}은 {minimum}에서 {maximum} 사이의 정수여야 합니다.",
+            f"{field} must be an integer between {minimum} and {maximum}.",
+        ))
     return value
 
 
@@ -136,7 +140,7 @@ def read_artifact_meta(conn, artifact_id):
         (artifact_id,),
     ).fetchone()
     if row is None:
-        raise RuntimeErrorDetail(f"未找到共享文件：{artifact_id}")
+        raise RuntimeErrorDetail(tr(f"공유 파일을 찾을 수 없습니다: {artifact_id}", f"Shared file not found: {artifact_id}"))
     return dict(row)
 
 
@@ -150,7 +154,7 @@ def allow_artifact(conn, meta, run_id, *, worker):
             (run_id, meta["id"]),
         ).fetchone()
         if not linked:
-            raise RuntimeErrorDetail("该文件未关联到当前任务批次。")
+            raise RuntimeErrorDetail(tr("이 파일은 현재 배치에 연결되어 있지 않습니다.", "This file is not associated with the current run."))
 
 
 def run_header(conn, run_id):
@@ -176,9 +180,12 @@ def agent_payload(row, run, *, include_prompt=False, include_output=True, cancel
     requested = cfg["requested_env"]
     if requested in ("local_windows", "local_linux"):
         if act_env and act_env != requested:
-            status, warning = "mismatch", "；".join(filter(None, (warning, f"要求 {requested}，实际 {act_env}")))
+            status, warning = "mismatch", ". ".join(filter(None, (warning, tr(
+                f"요청 환경 {requested}, 실제 환경 {act_env}",
+                f"Requested environment {requested}, actual environment {act_env}",
+            ))))
         elif not act_env and status != "mismatch":
-            status, warning = "unknown", f"尚未报备实际 {requested} 环境"
+            status, warning = "unknown", tr(f"실제 실행 환경({requested})이 아직 보고되지 않았습니다", f"The actual environment ({requested}) has not been reported")
     if requested == "local_linux" and act_model == "script" and status == "matched":
         status, warning = "unknown", "Script execution only. No model was invoked."
     if row["status"] == "queued":
@@ -277,12 +284,15 @@ class AgentRuntime:
             if previous:
                 row = conn.execute("SELECT status, full_output, output_artifacts FROM agents WHERE id = ?", (previous,)).fetchone()
                 if not row or row["status"] not in TERMINAL:
-                    raise RuntimeErrorDetail(f"承接上一轮（resume_from）需要已结束的子代理，当前不可用：{previous}")
+                    raise RuntimeErrorDetail(tr(
+                        f"resume_from으로 이어갈 하위 에이전트는 종료된 상태여야 합니다. 현재 사용할 수 없는 ID: {previous}",
+                        f"resume_from requires a finished subagent. Unavailable ID: {previous}",
+                    ))
                 previous_artifacts = json.loads(row["output_artifacts"])
                 spec["artifact_ids"] = list(dict.fromkeys(spec["artifact_ids"] + previous_artifacts))
                 for artifact_id in previous_artifacts:
                     meta[artifact_id] = read_artifact_meta(conn, artifact_id)
-                history[previous] = row["full_output"] or "（上一轮无文本输出）"
+                history[previous] = row["full_output"] or tr("(이전 작업의 텍스트 출력 없음)", "(No text output from the previous task)")
             agents.append({
                 "id": new_id("ag"), "slot_index": spec["slot_index"], "role": spec["role"],
                 "requested_model": spec["model"], "requested_effort": spec["effort"], "requested_env": spec["environment"],
@@ -299,7 +309,10 @@ class AgentRuntime:
                 AND run_id IN (SELECT id FROM agent_runs WHERE execution_mode = 'subagent')"""
             ).fetchone()[0]
             if count + len(agents) > MAX_CONCURRENT_SUBAGENTS:
-                raise RuntimeErrorDetail(f"当前已有 {count}/{MAX_CONCURRENT_SUBAGENTS} 路运行中，请等待槽位释放后再派发。")
+                raise RuntimeErrorDetail(tr(
+                    f"현재 {count}/{MAX_CONCURRENT_SUBAGENTS}개가 실행 중입니다. 슬롯이 비면 다시 보내세요.",
+                    f"{count}/{MAX_CONCURRENT_SUBAGENTS} slots are active. Wait for a slot to free up before dispatching.",
+                ))
         conn.execute("INSERT INTO agent_runs (id, execution_mode) VALUES (?, ?)", (run_id, mode))
         for agent in agents:
             agent_id = agent["id"]
@@ -308,7 +321,7 @@ class AgentRuntime:
                 (agent_id, run_id, agent["slot_index"], as_json({key: val for key, val in agent.items() if key != "id"})),
             )
             self.link_artifacts(conn, agent_id, agent["input_artifacts"])
-        record_event(conn, run_id, None, "dispatch", {"summary": "已发起任务"}, now)
+        record_event(conn, run_id, None, "dispatch", {"summary": tr("작업을 보냈습니다", "Task dispatched")}, now)
 
     def link_artifacts(self, conn, agent_id, artifact_ids):
         for artifact_id in artifact_ids:
@@ -324,7 +337,7 @@ class AgentRuntime:
                 (run_id,),
             )
             if changed.rowcount != 1:
-                raise RuntimeErrorDetail("Missing or already delivered run")
+                raise RuntimeErrorDetail(tr("배치를 찾을 수 없거나 이미 전달했습니다.", "Missing or already delivered run"))
             record_event(conn, run_id, None, "local_receive", {"summary": "Local Linux receipt"}, time.time())
         self.changed()
 
@@ -335,13 +348,13 @@ class AgentRuntime:
             conn.execute("BEGIN IMMEDIATE")
             conn.execute("UPDATE agent_runs SET dispatch_state = ?, delivery_json = ? WHERE id = ?", (state, as_json(results), run_id))
             if state == "failed":
-                summary = "推送给 Dot 失败" if results else "当前没有在线的 Dot 订阅"
+                summary = tr("Dot에 보내지 못했습니다", "Delivery to Dot failed") if results else tr("온라인 상태인 Dot 구독이 없습니다", "No online Dot subscription")
                 conn.execute(
                     "UPDATE agents SET status = 'failed', completed_at = ?, summary = ? WHERE run_id = ? AND status = 'queued'",
                     (now, summary, run_id),
                 )
             else:
-                summary = "已送达 Dot"
+                summary = tr("Dot에 전달했습니다", "Delivered to Dot")
             record_event(conn, run_id, None, "delivery", {"summary": summary}, now)
             update_thread(conn, run_id, now)
         self.changed()
@@ -367,10 +380,13 @@ class AgentRuntime:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute("SELECT * FROM agents WHERE id = ?", (agent_id,)).fetchone()
             if row is None or (expected_run is not None and row["run_id"] != expected_run):
-                raise RuntimeErrorDetail("未找到对应的子代理。")
+                raise RuntimeErrorDetail(tr("해당 하위 에이전트를 찾을 수 없습니다.", "Subagent not found."))
             run_id = row["run_id"]
             if row["status"] in TERMINAL and name != "agent_complete":
-                raise RuntimeErrorDetail("该子代理已结束，无法再更新状态。")
+                raise RuntimeErrorDetail(tr(
+                    "이 하위 에이전트가 종료되어 상태를 갱신할 수 없습니다.",
+                    "This subagent has finished and its status cannot be updated.",
+                ))
             conn.executemany(
                 "UPDATE agent_controls SET acknowledged_at = ? WHERE agent_id = ? AND id = ? AND acknowledged_at IS NULL",
                 [(now, agent_id, cid) for cid in ack_ids],
@@ -387,13 +403,19 @@ class AgentRuntime:
                         actual_environment = ? WHERE id = ?""",
                         (now, model, effort, env, agent_id),
                     )
-                    record_event(conn, run_id, agent_id, "start", {"summary": note or "已启动"}, now)
+                    record_event(conn, run_id, agent_id, "start", {"summary": note or tr("시작했습니다", "Started")}, now)
                 elif (normalize_model(row["actual_model"]), normalize_effort(row["actual_effort"])) != (model, effort):
-                    raise RuntimeErrorDetail("该子代理已报备过不同的实际配置，请在最终提交中说明差异。")
+                    raise RuntimeErrorDetail(tr(
+                        "이 하위 에이전트가 이전에 다른 실제 구성을 보고했습니다. 최종 제출에 차이를 설명하세요.",
+                        "This subagent previously reported a different actual configuration. Explain the discrepancy in the final submission.",
+                    ))
             elif name == "agent_progress":
                 kind = data.get("kind", "milestone")
                 if kind not in ("milestone", "partial_output", "tool_result", "note"):
-                    raise RuntimeErrorDetail("kind 必须是 milestone、partial_output、tool_result 或 note。")
+                    raise RuntimeErrorDetail(tr(
+                        "kind는 milestone, partial_output, tool_result, note 중 하나여야 합니다.",
+                        "kind must be milestone, partial_output, tool_result, or note.",
+                    ))
                 summary = require_text(data, "summary", 4096)
                 content = require_text(data, "content", optional=True, verbatim=True)
                 artifact_ids = self.report_artifacts(conn, run_id, data)
@@ -408,7 +430,7 @@ class AgentRuntime:
                 options = string_list(data.get("options", []), "options")
                 blocking = data.get("blocking", True)
                 if not isinstance(blocking, bool):
-                    raise RuntimeErrorDetail("blocking 必须是布尔值。")
+                    raise RuntimeErrorDetail(tr("blocking은 불리언 값이어야 합니다.", "blocking must be a boolean."))
                 pending = {"question": question, "options": options}
                 if blocking:
                     conn.execute("UPDATE agents SET status = 'needs_input', pending_question = ? WHERE id = ?", (as_json(pending), agent_id))
@@ -416,7 +438,7 @@ class AgentRuntime:
             elif name == "agent_complete":
                 status = data.get("status")
                 if status not in TERMINAL:
-                    raise RuntimeErrorDetail("status 必须是 completed、partial、failed 或 cancelled。")
+                    raise RuntimeErrorDetail(tr("status는 completed, partial, failed, cancelled 중 하나여야 합니다.", "status must be completed, partial, failed, or cancelled."))
                 model = normalize_model(require_text(data, "actual_model", 120))
                 effort = normalize_effort(require_text(data, "actual_effort", 60))
                 raw_env = require_text(data, "actual_environment", 80, optional=True)
@@ -426,19 +448,22 @@ class AgentRuntime:
                 summary = require_text(data, "summary", 4096, optional=True)
                 output = require_text(data, "full_output", optional=(status == "cancelled"), verbatim=True)
                 if not output and status == "cancelled":
-                    output = summary or "已取消"
+                    output = summary or tr("취소했습니다", "Cancelled")
                 artifact_ids = self.report_artifacts(conn, run_id, data)
                 if row["status"] in TERMINAL:
                     if (row["status"], normalize_model(row["actual_model"]), normalize_effort(row["actual_effort"]),
                             row["full_output"], json.loads(row["output_artifacts"])) != (status, model, effort, output, artifact_ids):
-                        raise RuntimeErrorDetail("该子代理已有最终结果，不可覆盖。")
+                        raise RuntimeErrorDetail(tr(
+                            "이 하위 에이전트의 최종 결과가 이미 있어 덮어쓸 수 없습니다.",
+                            "This subagent already has a final result that cannot be overwritten.",
+                        ))
                 else:
                     conn.execute(
                         """UPDATE agents SET status = ?, actual_model = ?, actual_effort = ?, actual_environment = ?,
                         summary = ?, full_output = ?, completed_at = ?, output_artifacts = ?, pending_question = NULL WHERE id = ?""",
                         (status, model, effort, env, summary, output, now, as_json(artifact_ids), agent_id),
                     )
-                    label = {"completed": "已完成", "partial": "部分完成", "failed": "执行失败", "cancelled": "已取消"}[status]
+                    label = {"completed": tr("완료했습니다", "Completed"), "partial": tr("일부 완료했습니다", "Partially completed"), "failed": tr("실행에 실패했습니다", "Failed"), "cancelled": tr("취소했습니다", "Cancelled")}[status]
                     record_event(conn, run_id, agent_id, "complete", {"summary": summary or label, "status": status}, now)
             update_thread(conn, run_id, now)
             run = run_snapshot(conn, run_id, details=False)
@@ -461,13 +486,13 @@ class AgentRuntime:
         run_id = require_text(data, "run_id", 100, optional=True)
         run_id = None if run_id in ("", "shared") else run_id
         if worker and run_id is None:
-            raise RuntimeErrorDetail("请提供所属任务批次的 run_id。")
+            raise RuntimeErrorDetail(tr("소속 배치의 run_id를 지정하세요.", "Provide the run_id of the associated batch."))
         agent_id = require_text(data, "agent_id", 100, optional=True) or None
         with closing(self.connect()) as conn, conn:
             if run_id and run_header(conn, run_id) is None:
-                raise RuntimeErrorDetail(f"未找到任务批次：{run_id}")
+                raise RuntimeErrorDetail(tr(f"배치를 찾을 수 없습니다: {run_id}", f"Run not found: {run_id}"))
             if agent_id and not conn.execute("SELECT 1 FROM agents WHERE id = ? AND run_id = ?", (agent_id, run_id)).fetchone():
-                raise RuntimeErrorDetail("指定的 agent_id 不属于该任务批次。")
+                raise RuntimeErrorDetail(tr("지정한 agent_id가 이 배치에 속하지 않습니다.", "The specified agent_id does not belong to the run."))
             if action == "list":
                 rows = conn.execute(
                     """SELECT id FROM agent_artifacts WHERE run_id IS ?
@@ -490,24 +515,24 @@ class AgentRuntime:
                 encoding = data.get("encoding", "utf-8")
                 value = require_text(data, "content", MAX_ARTIFACT_BYTES * 2, optional=True, verbatim=True)
                 if encoding not in ("utf-8", "base64"):
-                    raise RuntimeErrorDetail("encoding 应为 utf-8 或 base64。")
+                    raise RuntimeErrorDetail(tr("encoding은 utf-8 또는 base64여야 합니다.", "encoding must be utf-8 or base64."))
                 try:
                     content = value.encode() if encoding == "utf-8" else base64.b64decode(value, validate=True)
                 except (ValueError, binascii.Error) as exc:
-                    raise RuntimeErrorDetail("文件内容不是合法的 base64。") from exc
+                    raise RuntimeErrorDetail(tr("파일 내용이 올바른 base64가 아닙니다.", "File content is not valid base64.")) from exc
                 if len(content) > MAX_ARTIFACT_BYTES:
-                    raise RuntimeErrorDetail("单个共享文件最多 4 MiB。")
+                    raise RuntimeErrorDetail(tr("공유 파일 하나의 최대 크기는 4 MiB입니다.", "Each shared file can be at most 4 MiB."))
                 mime = require_text(data, "mime_type", 120, optional=True) or "application/octet-stream"
                 artifact_id = new_id("art")
                 conn.execute("INSERT INTO agent_artifacts VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                              (artifact_id, run_id, agent_id, name, mime, encoding, content, time.time()))
                 result = read_artifact_meta(conn, artifact_id)
             else:
-                raise RuntimeErrorDetail("action 应为 list、read 或 write。")
+                raise RuntimeErrorDetail(tr("action은 list, read, write 중 하나여야 합니다.", "action must be list, read, or write."))
             if run_id and action in ("read", "write"):
                 now = time.time()
                 record_event(conn, run_id, agent_id, f"artifact_{action}", {
-                    "summary": ("上传文件 " if action == "write" else "读取文件 ") + result["name"],
+                    "summary": (tr("파일 업로드: ", "Uploaded file: ") if action == "write" else tr("파일 읽기: ", "Read file: ")) + result["name"],
                     "artifact_ids": [result["id"]],
                 }, now)
                 update_thread(conn, run_id, now)
@@ -558,23 +583,23 @@ class AgentRuntime:
         agent_id = require_text(data, "agent_id", 100, optional=True)
         action = data.get("action")
         if action not in ("steer", "answer", "cancel"):
-            raise RuntimeErrorDetail("action 应为 steer、answer 或 cancel。")
+            raise RuntimeErrorDetail(tr("action은 steer, answer, cancel 중 하나여야 합니다.", "action must be steer, answer, or cancel."))
         message = require_text(data, "message", 16000, optional=action == "cancel", verbatim=True)
         artifact_ids = string_list(data.get("artifact_ids", []), "artifact_ids")
         if agent_id:
             row = conn.execute("SELECT run_id FROM agents WHERE id = ?", (agent_id,)).fetchone()
             if not row or (run_id and run_id != row["run_id"]):
-                raise RuntimeErrorDetail("指定的 agent_id 不属于该任务批次。")
+                raise RuntimeErrorDetail(tr("지정한 agent_id가 이 배치에 속하지 않습니다.", "The specified agent_id does not belong to the run."))
             run_id = row["run_id"]
         run = run_header(conn, run_id)
         if run is None:
-            raise RuntimeErrorDetail("未找到对应的任务批次。")
+            raise RuntimeErrorDetail(tr("해당 배치를 찾을 수 없습니다.", "Run not found."))
         rows = conn.execute(
             f"SELECT id, config FROM agents WHERE run_id = ? AND {ACTIVE_SQL} AND (? = '' OR id = ?) ORDER BY slot_index",
             (run_id, agent_id, agent_id),
         ).fetchall()
         if not rows:
-            raise RuntimeErrorDetail("目标子代理已结束。")
+            raise RuntimeErrorDetail(tr("대상 하위 에이전트가 종료되었습니다.", "The target subagent has finished."))
         force = bool(data.get("force", False))
         now = time.time()
         controls = []
@@ -588,13 +613,13 @@ class AgentRuntime:
             if action == "cancel" and force:
                 conn.execute(
                     "UPDATE agents SET status = 'cancelled', completed_at = ?, summary = ?, pending_question = NULL WHERE id = ?",
-                    (now, message or "已强制终止", row["id"]),
+                    (now, message or tr("강제 종료했습니다", "Force-cancelled"), row["id"]),
                 )
-                record_event(conn, run_id, row["id"], "complete", {"summary": message or "已强制终止并释放槽位", "status": "cancelled"}, now)
+                record_event(conn, run_id, row["id"], "complete", {"summary": message or tr("강제 종료하고 슬롯을 해제했습니다", "Force-cancelled and released the slot"), "status": "cancelled"}, now)
             controls.append({"id": control_id, "agent_id": row["id"], "role": json.loads(row["config"])["role"]})
         if action == "cancel" and force:
             update_thread(conn, run_id, now)
-        summary_text = "强制终止" if (action == "cancel" and force) else {"steer": "补充指令", "answer": "答复提问", "cancel": "取消任务"}[action]
+        summary_text = tr("강제 종료", "Force cancellation") if (action == "cancel" and force) else {"steer": tr("추가 지시", "Steering instruction"), "answer": tr("질문에 대한 답변", "Answer to question"), "cancel": tr("작업 취소", "Cancellation")}[action]
         record_event(conn, run_id, agent_id or None, "control", {
             "action": action, "summary": summary_text,
             "content": message, "artifact_ids": artifact_ids,

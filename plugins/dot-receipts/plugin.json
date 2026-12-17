@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dot-receipts",
+  "version": "0.1.0",
+  "description": "DotMCP 상태 확인 · Read-only evidence for local Dot tasks."
+}

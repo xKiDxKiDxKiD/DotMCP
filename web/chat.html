@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="ko">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1301,17 +1301,17 @@
   <aside id="sidebar" class="sidebar">
     <div class="sidebar-top">
       <div class="brand">DotMCP</div>
-      <button id="collapseBtn" class="icon-btn" title="收起侧边栏" aria-label="收起侧边栏">
+      <button id="collapseBtn" class="icon-btn" title="사이드바 접기" data-i18n-title="collapseSidebar" aria-label="사이드바 접기" data-i18n-aria-label="collapseSidebar">
         <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
       </button>
     </div>
     <div id="threadList" class="sidebar-scroll"></div>
     <div class="sidebar-foot">
-      <button id="subStatusBtn" class="conn-btn" type="button" title="查看连接状态与调试日志">
+      <button id="subStatusBtn" class="conn-btn" type="button" title="연결 상태 및 디버그 로그 보기" data-i18n-title="connectionDebug">
         <span id="subDot" class="status-dot offline"></span>
-        <span id="subText">Dot 离线</span>
+        <span id="subText" data-i18n="dotOffline">Dot 오프라인</span>
       </button>
-      <span id="sseState">连接中</span>
+      <span id="sseState" data-i18n="connecting">연결 중</span>
     </div>
   </aside>
 
@@ -1319,14 +1319,15 @@
     <main class="main">
       <header id="topbar" class="topbar">
         <div class="topbar-left">
-          <button id="expandBtn" class="icon-btn" title="展开侧边栏" aria-label="展开侧边栏" hidden>
+          <button id="expandBtn" class="icon-btn" title="사이드바 펼치기" data-i18n-title="expandSidebar" aria-label="사이드바 펼치기" data-i18n-aria-label="expandSidebar" hidden>
             <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
           </button>
           <div id="chatTitle" class="topbar-title">DotMCP</div>
         </div>
         <div class="topbar-right">
-          <button id="mdBtn" class="text-btn" type="button">导出</button>
-          <button id="themeBtn" class="icon-btn" type="button" title="切换浅色/深色" aria-label="切换浅色/深色">
+          <button id="languageBtn" class="text-btn" type="button" lang="en" title="영어로 전환" aria-label="영어로 전환">English</button>
+          <button id="mdBtn" class="text-btn" type="button" data-i18n="export">내보내기</button>
+          <button id="themeBtn" class="icon-btn" type="button" title="밝은 테마와 어두운 테마 전환" data-i18n-title="switchTheme" aria-label="밝은 테마와 어두운 테마 전환" data-i18n-aria-label="switchTheme">
             <svg id="themeIcon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
         </div>
@@ -1335,8 +1336,8 @@
       <div id="chatScroll" class="chat-scroll">
         <div id="chatCol" class="chat-col">
           <div class="empty-state">
-            <div class="empty-state-title">正在连接</div>
-            <div>连接建立后会自动加载最近的对话与子代理任务</div>
+            <div class="empty-state-title" data-i18n="connecting">연결 중</div>
+            <div data-i18n="connectingHelp">연결되면 최근 대화와 하위 에이전트 작업을 불러옵니다.</div>
           </div>
         </div>
       </div>
@@ -1344,42 +1345,42 @@
       <div class="composer-dock">
         <div class="composer-inner">
           <form id="composerForm" class="composer-box">
-            <textarea id="composerInput" rows="1" aria-label="给 Dot 发送消息或指令" placeholder="给 Dot 发消息，按 Enter 发送…"></textarea>
+            <textarea id="composerInput" rows="1" aria-label="Dot에게 메시지 또는 지시 보내기" data-i18n-aria-label="mainInput" placeholder="Dot에게 메시지 보내기 · Enter로 전송…" data-i18n-placeholder="messageDot"></textarea>
             <div class="composer-bar">
               <div class="composer-left">
-                <select id="agentTarget" class="composer-select" aria-label="目标子代理" hidden></select>
+                <select id="agentTarget" class="composer-select" aria-label="대상 하위 에이전트" data-i18n-aria-label="agentTarget" hidden></select>
                 <span id="composerNote" class="composer-feedback" role="status"></span>
               </div>
               <div class="composer-right">
-                <button id="cancelBtn" class="text-btn danger" type="button" hidden>取消任务</button>
-                <button id="forceCancelBtn" class="text-btn danger" type="button" hidden>强制终止</button>
-                <button id="sendBtn" class="send-circle" type="submit" title="发送" aria-label="发送">
+                <button id="cancelBtn" class="text-btn danger" type="button" hidden data-i18n="cancelTask">작업 취소</button>
+                <button id="forceCancelBtn" class="text-btn danger" type="button" hidden data-i18n="forceStop">강제 종료</button>
+                <button id="sendBtn" class="send-circle" type="submit" title="보내기" data-i18n-title="send" aria-label="보내기" data-i18n-aria-label="send">
                   <svg viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
                 </button>
               </div>
             </div>
           </form>
-          <div id="composerCaption" class="composer-caption">正在连接</div>
+          <div id="composerCaption" class="composer-caption" data-i18n="connecting">연결 중</div>
         </div>
       </div>
     </main>
 
     <!-- Layer 2: Dedicated Subagent Thread Drawer -->
-    <aside id="subDrawer" class="sub-drawer" aria-label="子代理独立对话">
+    <aside id="subDrawer" class="sub-drawer" aria-label="하위 에이전트 대화" data-i18n-aria-label="subagentConversation">
       <div class="drawer-head">
         <div class="drawer-head-row">
           <div class="drawer-title-group">
             <div id="drawerAvatar" class="ai-avatar kind-dot">D</div>
             <div style="min-width:0;flex:1;">
-              <div id="drawerRole" class="drawer-role">子代理</div>
+              <div id="drawerRole" class="drawer-role" data-i18n="subagent">하위 에이전트</div>
               <div id="drawerMeta" class="drawer-meta"></div>
             </div>
           </div>
           <div class="drawer-actions">
-            <button id="drawerCopyBtn" class="icon-btn" type="button" title="复制完整回复" aria-label="复制完整回复">
+            <button id="drawerCopyBtn" class="icon-btn" type="button" title="전체 답변 복사" data-i18n-title="copyFull" aria-label="전체 답변 복사" data-i18n-aria-label="copyFull">
               <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </button>
-            <button id="drawerCloseBtn" class="icon-btn" type="button" title="关闭子代理面板 (Esc)" aria-label="关闭子代理面板">
+            <button id="drawerCloseBtn" class="icon-btn" type="button" title="하위 에이전트 패널 닫기 (Esc)" data-i18n-title="closeDrawerShortcut" aria-label="하위 에이전트 패널 닫기" data-i18n-aria-label="closeDrawer">
               <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
@@ -1393,15 +1394,15 @@
 
       <div id="drawerComposer" class="drawer-composer" hidden>
         <form id="drawerForm" class="composer-box">
-          <textarea id="drawerInput" rows="1" aria-label="给当前子代理发送指令或答复" placeholder="给这个子代理补充指令，按 Enter 发送…"></textarea>
+          <textarea id="drawerInput" rows="1" aria-label="현재 하위 에이전트에게 지시 또는 답변 보내기" data-i18n-aria-label="drawerInput" placeholder="이 하위 에이전트에 추가 지시 · Enter로 전송…" data-i18n-placeholder="drawerMessage"></textarea>
           <div class="composer-bar">
             <div class="composer-left">
               <span id="drawerNote" class="composer-feedback" role="status"></span>
             </div>
             <div class="composer-right">
-              <button id="drawerCancelBtn" class="text-btn danger" type="button">取消</button>
-              <button id="drawerForceBtn" class="text-btn danger" type="button" hidden>强制终止</button>
-              <button id="drawerSendBtn" class="send-circle" type="submit" title="发送" aria-label="发送">
+              <button id="drawerCancelBtn" class="text-btn danger" type="button" data-i18n="cancel">취소</button>
+              <button id="drawerForceBtn" class="text-btn danger" type="button" hidden data-i18n="forceStop">강제 종료</button>
+              <button id="drawerSendBtn" class="send-circle" type="submit" title="보내기" data-i18n-title="send" aria-label="보내기" data-i18n-aria-label="send">
                 <svg viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
               </button>
             </div>
@@ -1415,10 +1416,10 @@
 <div id="modalBackdrop" class="modal-backdrop">
   <div class="modal">
     <div class="modal-head">
-      <span id="modalTitle">详情</span>
+      <span id="modalTitle" data-i18n="details">상세 정보</span>
       <div style="display:flex;gap:4px;">
-        <button id="copyModalBtn" class="text-btn" type="button">复制</button>
-        <button id="closeModalBtn" class="text-btn" type="button">关闭</button>
+        <button id="copyModalBtn" class="text-btn" type="button" data-i18n="copy">복사</button>
+        <button id="closeModalBtn" class="text-btn" type="button" data-i18n="close">닫기</button>
       </div>
     </div>
     <div class="modal-body"><pre id="modalContent"></pre></div>
@@ -1426,36 +1427,221 @@
 </div>
 
 <script>
+const MESSAGES = {
+  collapseSidebar: ["사이드바 접기", "Collapse sidebar"],
+  connectionDebug: ["연결 상태 및 디버그 로그 보기", "View connection status and debug logs"],
+  dotOffline: ["Dot 오프라인", "Dot offline"],
+  connecting: ["연결 중", "Connecting"],
+  expandSidebar: ["사이드바 펼치기", "Expand sidebar"],
+  export: ["내보내기", "Export"],
+  switchTheme: ["밝은 테마와 어두운 테마 전환", "Toggle light and dark theme"],
+  connectingHelp: ["연결되면 최근 대화와 하위 에이전트 작업을 불러옵니다.", "Recent conversations and subagent tasks will load after connecting."],
+  mainInput: ["Dot에게 메시지 또는 지시 보내기", "Send a message or instruction to Dot"],
+  messageDot: ["Dot에게 메시지 보내기 · Enter로 전송…", "Message Dot · Enter to send…"],
+  agentTarget: ["대상 하위 에이전트", "Target subagent"],
+  cancelTask: ["작업 취소", "Cancel task"],
+  forceStop: ["강제 종료", "Force stop"],
+  send: ["보내기", "Send"],
+  subagentConversation: ["하위 에이전트 대화", "Subagent conversation"],
+  subagent: ["하위 에이전트", "Subagent"],
+  copyFull: ["전체 답변 복사", "Copy full response"],
+  closeDrawerShortcut: ["하위 에이전트 패널 닫기 (Esc)", "Close subagent panel (Esc)"],
+  closeDrawer: ["하위 에이전트 패널 닫기", "Close subagent panel"],
+  drawerInput: ["현재 하위 에이전트에게 지시 또는 답변 보내기", "Send an instruction or reply to this subagent"],
+  drawerMessage: ["이 하위 에이전트에 추가 지시 · Enter로 전송…", "Give this subagent more instructions · Enter to send…"],
+  cancel: ["취소", "Cancel"],
+  details: ["상세 정보", "Details"],
+  copy: ["복사", "Copy"],
+  close: ["닫기", "Close"],
+  env_cloud_computer: ["클라우드 컴퓨터", "Cloud computer"],
+  env_local_mac: ["로컬 Mac", "Local Mac"],
+  env_local_windows: ["로컬 Windows", "Local Windows"],
+  env_local_linux: ["네이티브 Linux", "Native Linux"],
+  env_web_browser: ["웹 브라우저", "Web browser"],
+  env_computer_and_web: ["클라우드 컴퓨터 및 웹", "Cloud computer and web"],
+  env_reasoning: ["추론 전용", "Reasoning only"],
+  env_auto: ["자동", "Auto"],
+  status_queued: ["대기 중", "Queued"],
+  status_running: ["실행 중", "Running"],
+  status_needs_input: ["답변 대기 중", "Awaiting reply"],
+  status_completed: ["완료", "Completed"],
+  status_partial: ["부분 완료", "Partially completed"],
+  status_failed: ["실패", "Failed"],
+  status_cancelled: ["취소됨", "Cancelled"],
+  charCount: ["{0}자", "{0} chars"],
+  code: ["[코드]", "[Code]"],
+  empty: ["(비어 있음)", "(Empty)"],
+  stageUpdate: ["진행 상황 업데이트", "Progress update"],
+  readShared: ["공유 파일 읽기", "Read shared file"],
+  writeShared: ["공유 파일 쓰기", "Write shared file"],
+  dotOnline: ["Dot 온라인", "Dot online"],
+  direct: ["Dot이 직접 처리", "Handled directly by Dot"],
+  dispatchFailed: ["Dot에 전달하지 못함", "Could not deliver to Dot"],
+  working: ["작업 실행 중…", "Running task…"],
+  waitingStart: ["시작 대기 중…", "Waiting to start…"],
+  noOutput: ["텍스트 출력 없음", "No text output"],
+  specMismatch: ["설정 불일치", "Configuration mismatch"],
+  openConversation: ["대화 열기", "Open conversation"],
+  ended: ["종료됨", "Ended"],
+  viewing: ["보고 있음", "Viewing"],
+  replyCue: ["답변하기 ›", "Reply ›"],
+  viewConversation: ["대화 보기 ›", "View conversation ›"],
+  steerAll: ["모든 하위 에이전트에 추가 지시", "Instructions for all subagents"],
+  answerAll: ["모든 하위 에이전트에 답변", "Reply to all subagents"],
+  cancelAll: ["모든 하위 에이전트 작업 취소", "Cancel all subagent tasks"],
+  instruction: ["지시", "Instruction"],
+  requestedCancel: ["취소 요청됨", "Cancellation requested"],
+  you: ["나", "You"],
+  orchestrator: ["오케스트레이터", "Orchestrator"],
+  collapse: ["접기", "Collapse"],
+  readOnly: ["읽기 전용", "Read only"],
+  awaitingYourReply: ["내 답변 대기 중", "Waiting for your reply"],
+  previousQuestion: ["이전 질문", "Earlier question"],
+  steer: ["추가 지시", "Additional instruction"],
+  yourReply: ["내 답변", "Your reply"],
+  resumeAfterReply: ["답변을 받으면 계속합니다…", "Waiting for a reply to continue…"],
+  awaitingLabel: [" (답변 대기 중)", " (awaiting reply)"],
+  replyToAgent: ["하위 에이전트 질문에 답변 · Enter로 전송…", "Reply to a subagent question · Enter to send…"],
+  steerAgents: ["실행 중인 하위 에이전트에 추가 지시 · Enter로 전송…", "Give active subagents more instructions · Enter to send…"],
+  followUp: ["Dot에게 후속 메시지 보내기 · Enter로 전송…", "Follow up with Dot · Enter to send…"],
+  confirmForce: ["지금 강제 종료하여 실행 슬롯을 비울까요?", "Force stop now and free the execution slots?"],
+  confirmCancel: ["Dot에게 취소를 요청할까요?", "Send a cancellation request to Dot?"],
+  agentsSection: ["하위 에이전트 작업", "Subagent tasks"],
+  copyOriginal: ["원문 복사", "Copy original"],
+  executionFailed: ["실행 실패", "Execution failed"],
+  pendingReply: ["응답 대기 중", "Awaiting response"],
+  allAgents: ["실행 중인 모든 하위 에이전트", "All active subagents"],
+  agentCount: ["에이전트 {0}개", "{0} subagents"],
+  oneDispatched: ["하위 에이전트 1개에 할당 · {0}", "Assigned to 1 subagent · {0}"],
+  parallelDispatched: ["하위 에이전트 {0}개에 병렬 할당", "Assigned to {0} subagents in parallel"],
+  agentsAwaiting: ["하위 에이전트 {0}개가 답변 대기 중", "Subagents awaiting replies · {0}"],
+  oneFinished: ["하위 에이전트 완료 · {0}", "Subagent completed · {0}"],
+  allFinished: ["하위 에이전트 {0}개 완료 · {1}", "All {0} subagents finished · {1}"],
+  question: ["질문 · {0}", "Question · {0}"],
+  fileCount: ["파일 {0}개", "{0} files"],
+  expandMessage: ["전체 보기 ({0})", "Expand full text ({0})"],
+  elapsed: ["소요 시간 {0}", "Elapsed time {0}"],
+  directory: ["폴더 {0}", "Directory {0}"],
+  plugins: ["플러그인 {0}", "Plugins {0}"],
+  activityCount: ["실행 기록 ({0}건)", "Activity log ({0} entries)"],
+  replyToRole: ["{0}의 질문에 답변 · Enter로 전송…", "Reply to {0} · Enter to send…"],
+  steerRole: ["{0}에 추가 지시 · Enter로 전송…", "Give {0} more instructions · Enter to send…"],
+  syncActive: ["{0} · 하위 에이전트 {1}개 실행 중", "{0} · Active subagents: {1}"],
+  syncLive: ["{0} · 실시간 동기화", "{0} · Live sync"],
+  parallelRunning: ["하위 에이전트 병렬 실행 중 ({0}/{1})", "Subagents running in parallel ({0}/{1})"],
+  executing: ["실행 중", "Running"],
+  assignedTask: ["{0}에 할당된 작업", "Task assigned to {0}"],
+  specMismatchDetails: ["설정 불일치 · {0}", "Configuration mismatch · {0}"],
+  live: ["실시간", "Live"],
+  reconnecting: ["다시 연결 중", "Reconnecting"],
+  switchLanguage: ["영어로 전환", "Switch to Korean"],
+  started: ["시작됨", "Started"],
+  stepSummary: ["{0} · {1}", "{0} · {1}"],
+  uploadedFile: ["파일 업로드 · {0}", "Uploaded file · {0}"],
+  readFile: ["파일 읽기 · {0}", "Read file · {0}"],
+  sending: ["전송 중…", "Sending…"],
+  sendFailed: ["전송 실패", "Send failed"],
+  forceStopped: ["강제 종료됨", "Force stopped"],
+  releasedSlot: ["강제 종료되어 실행 슬롯을 비웠습니다.", "Force stopped and freed the execution slot."],
+  delivered: ["Dot에 전달됨", "Delivered to Dot"],
+  savedForDot: ["저장됨 · Dot이 가져가기를 기다리는 중", "Saved · Waiting for Dot to retrieve it"],
+  sent: ["전송됨", "Sent"],
+  saved: ["저장됨", "Saved"],
+  notFound: ["(찾을 수 없음)", "(Not found)"],
+  connectionLog: ["연결 상태 및 프로토콜 로그", "Connection status and protocol logs"],
+  copied: ["복사됨", "Copied"],
+  specValues: ["요청 {0}, 실제 {1}", "Requested {0}, actual {1}"],
+  effortMismatch: ["요청 강도 {0}, 실제 {1}", "Requested effort {0}, actual {1}"],
+  envUnreported: ["실제 {0} 환경이 아직 보고되지 않았습니다.", "The actual {0} environment has not been reported."],
+  scriptOnly: ["스크립트만 실행했으며 모델을 호출하지 않았습니다.", "Script execution only. No model was invoked."],
+};
+
+const LANGUAGE_STORAGE_KEY = "dot_mcp_language";
+let language = "ko";
+let connectionLabel = "connecting";
+let hasSnapshot = false;
+const feedback = new Map();
+
+function readLanguage() {
+  try { return localStorage.getItem(LANGUAGE_STORAGE_KEY) === "en" ? "en" : "ko"; }
+  catch (_) { return "ko"; }
+}
+
+function tr(key, ...values) {
+  return MESSAGES[key][language === "en" ? 1 : 0].replace(/\{(\d+)\}/g, (_, index) => values[index]);
+}
+
+function updateConnectionLabel(key) {
+  connectionLabel = key;
+  el("sseState").textContent = tr(key);
+}
+
+function setFeedback(node, key, message = "") {
+  feedback.set(node, { key, message });
+  node.textContent = message || (key ? tr(key) : "");
+}
+
+function setLanguage(next) {
+  language = next;
+  document.documentElement.lang = language;
+  document.querySelectorAll("[data-i18n]").forEach((node) => {
+    node.textContent = tr(node.dataset.i18n);
+  });
+  for (const attribute of ["title", "aria-label", "placeholder"]) {
+    document.querySelectorAll("[data-i18n-" + attribute + "]").forEach((node) => {
+      node.setAttribute(attribute, tr(node.getAttribute("data-i18n-" + attribute)));
+    });
+  }
+  const button = el("languageBtn");
+  button.lang = language === "ko" ? "en" : "ko";
+  button.textContent = language === "ko" ? "English" : "한국어";
+  button.title = tr("switchLanguage");
+  button.setAttribute("aria-label", button.title);
+  updateConnectionLabel(connectionLabel);
+  feedback.forEach(({ key, message }, node) => setFeedback(node, key, message));
+  renderModalLabels();
+  if (hasSnapshot) {
+    renderSidebar();
+    renderChat(false, true);
+    renderSubDrawer(false);
+  }
+}
+
 const LONG_THRESHOLD = 2200;
 const params = new URLSearchParams(location.search);
 let state = { threads: [], active_subscriptions: 0, subscriptions: [], trace: [] };
 let selectedId = params.get("run");
 let selectedAgentId = params.get("agent") || null;
 let modalText = "";
+let modalTitle = "";
+let modalTitleKey = "details";
+let modalTextKey = "";
+let modalCopied = false;
+let modalCopyTimer;
 const collapsePrefs = new Map();
 const disclosureState = new Map();
 const runDetails = new Map();
 let pendingDetail = "";
 
-const ENV_LABELS = {
-  cloud_computer: "云电脑",
-  local_mac: "本地 Mac",
-  local_windows: "本地 Windows",
-  local_linux: "Native Linux",
-  web_browser: "联网浏览",
-  computer_and_web: "云电脑+联网",
-  reasoning: "纯推理",
-  auto: "自动",
+const ENV_KEYS = {
+  cloud_computer: "env_cloud_computer",
+  local_mac: "env_local_mac",
+  local_windows: "env_local_windows",
+  local_linux: "env_local_linux",
+  web_browser: "env_web_browser",
+  computer_and_web: "env_computer_and_web",
+  reasoning: "env_reasoning",
+  auto: "env_auto",
 };
 
-const STATUS_LABELS = {
-  queued: "排队中",
-  running: "运行中",
-  needs_input: "待答复",
-  completed: "已完成",
-  partial: "部分完成",
-  failed: "失败",
-  cancelled: "已取消",
+const STATUS_KEYS = {
+  queued: "status_queued",
+  running: "status_running",
+  needs_input: "status_needs_input",
+  completed: "status_completed",
+  partial: "status_partial",
+  failed: "status_failed",
+  cancelled: "status_cancelled",
 };
 
 const ICONS = {
@@ -1494,20 +1680,24 @@ function fmtBytes(n) {
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
-function fmtChars(n) { return n >= 1000 ? `${(n / 1000).toFixed(1)}k 字` : `${n} 字`; }
-function fmtClock(ts) { return ts ? new Date(ts * 1000).toLocaleTimeString("zh-CN", { hour12: false }) : ""; }
+function fmtChars(n) { return tr("charCount", n >= 1000 ? `${(n / 1000).toFixed(1)}k` : n); }
+function fmtClock(ts) { return ts ? new Date(ts * 1000).toLocaleTimeString(language, { hour12: false }) : ""; }
 
 function prettyEnv(raw) {
   if (!raw) return "";
-  if (ENV_LABELS[raw]) return ENV_LABELS[raw];
-  if (raw.includes("纯思考") || raw.includes("纯推理")) return "纯推理";
-  if (/^(?:本地\s*|local[ _-]+)?win(?:dows)?(?:\s*(?:10|11))?(?:电脑)?$/i.test(raw.trim())) return "本地 Windows";
-  if (raw.includes("本地") && raw.toLowerCase().includes("mac")) return "本地 Mac";
-  if (raw.includes("云电脑") && (raw.includes("浏览器") || raw.includes("联网"))) return "云电脑+联网";
-  if (raw.includes("云电脑")) return "云电脑";
-  if (raw.includes("浏览器") || raw.includes("联网")) return "联网浏览";
+  if (Object.hasOwn(ENV_KEYS, raw)) return tr(ENV_KEYS[raw]);
+  if (raw.includes("纯思考") || raw.includes("纯推理")) return tr(ENV_KEYS.reasoning);
+  if (/^(?:本地\s*|local[ _-]+)?win(?:dows)?(?:\s*(?:10|11))?(?:电脑)?$/i.test(raw.trim())) return tr(ENV_KEYS.local_windows);
+  if (raw.includes("本地") && raw.toLowerCase().includes("mac")) return tr(ENV_KEYS.local_mac);
+  if (raw.includes("云电脑") && (raw.includes("浏览器") || raw.includes("联网"))) return tr(ENV_KEYS.computer_and_web);
+  if (raw.includes("云电脑")) return tr(ENV_KEYS.cloud_computer);
+  if (raw.includes("浏览器") || raw.includes("联网")) return tr(ENV_KEYS.web_browser);
   return raw;
 }
+function statusLabel(status) {
+  return Object.hasOwn(STATUS_KEYS, status) ? tr(STATUS_KEYS[status]) : "";
+}
+
 function prettyModel(raw) {
   if (!raw) return "";
   const name = raw.trim();
@@ -1525,7 +1715,7 @@ function avatarForModel(model) {
 }
 function stripMarkdownPreview(md) {
   return String(md || "")
-    .replace(/```[\s\S]*?```/g, " [代码] ")
+    .replace(/```[\s\S]*?```/g, " " + tr("code") + " ")
     .replace(/\|/g, " ")
     .replace(/[#>*_`~-]{1,}/g, " ")
     .replace(/\s+/g, " ")
@@ -1549,7 +1739,7 @@ function isTableSep(line) { return /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|
 function splitRow(line) { return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim()); }
 
 function renderMarkdown(md) {
-  if (!md) return "<p>(空)</p>";
+  if (!md) return "<p>" + tr("empty") + "</p>";
   const lines = String(md).replace(/\r\n/g, "\n").split("\n");
   const out = [];
   let inCode = false, codeLines = [], listType = null;
@@ -1619,14 +1809,53 @@ function statusIconHtml(status) {
   return `<span class="st-icon st-queued">${ICONS.circle}</span>`;
 }
 
+function controlSummary(ev) {
+  if (ev.action !== "cancel") return ev.summary || "";
+  if (ev.summary === "强制终止") return tr("forceStop");
+  if (ev.summary === "取消任务" || !ev.summary) return tr("requestedCancel");
+  return ev.summary;
+}
+
+function agentSummary(ag) {
+  if (ag.status === "cancelled" && ag.summary === "已强制终止") return tr("forceStopped");
+  return ag.summary || "";
+}
+
+function localizeSpecWarning(warning) {
+  return warning.split("；").map((detail) => {
+    const mismatch = /^(强度)?要求 (.+)，实际 (.+)$/.exec(detail);
+    if (mismatch) {
+      const [, effort, requested, actual] = mismatch;
+      return effort ? tr("effortMismatch", requested, actual) : tr("specValues", prettyEnv(requested), prettyEnv(actual));
+    }
+    const unreported = /^尚未报备实际 (\S+) 环境$/.exec(detail);
+    if (unreported) return tr("envUnreported", prettyEnv(unreported[1]));
+    if (detail === "Script execution only. No model was invoked.") return tr("scriptOnly");
+    return detail;
+  }).join(language === "ko" ? " · " : "; ");
+}
+
 function humanStepText(ev) {
-  if (ev.kind === "start") return ev.summary && !["Dot 已报告启动", "已启动"].includes(ev.summary) ? `已启动：${ev.summary}` : "已启动";
-  if (ev.kind === "progress") return ev.summary || "阶段更新";
-  if (ev.kind === "artifact_read") return ev.summary || "读取共享文件";
-  if (ev.kind === "artifact_write") return ev.summary || "写入共享文件";
+  if (ev.kind === "start") {
+    const label = tr("started");
+    return ev.summary && !["Dot 已报告启动", "已启动"].includes(ev.summary)
+      ? tr("stepSummary", label, ev.summary) : label;
+  }
+  if (ev.kind === "progress") return ev.summary || tr("stageUpdate");
+  if (ev.kind === "artifact_read" || ev.kind === "artifact_write") {
+    const write = ev.kind === "artifact_write";
+    const prefix = write ? "上传文件 " : "读取文件 ";
+    if (ev.summary?.startsWith(prefix)) {
+      return tr(write ? "uploadedFile" : "readFile", ev.summary.slice(prefix.length));
+    }
+    return ev.summary || tr(write ? "writeShared" : "readShared");
+  }
   if (ev.kind === "complete") {
-    const lbl = STATUS_LABELS[ev.status] || "已完成";
-    return ev.summary && !["已提交完整结果", "已完成"].includes(ev.summary) ? `${lbl}：${ev.summary}` : lbl;
+    const label = statusLabel(ev.status) || tr("status_completed");
+    const defaults = { completed: "已完成", partial: "部分完成", failed: "执行失败", cancelled: "已取消" };
+    if (!ev.summary || [defaults[ev.status], "已提交完整结果", "已完成"].includes(ev.summary)) return label;
+    if (ev.status === "cancelled" && ev.summary === "已强制终止并释放槽位") return tr("releasedSlot");
+    return tr("stepSummary", label, ev.summary);
   }
   return ev.summary || "";
 }
@@ -1658,12 +1887,12 @@ function closeSubagentDrawer() {
 function renderSidebar() {
   const subs = state.active_subscriptions || 0;
   el("subDot").classList.toggle("offline", subs === 0);
-  el("subText").textContent = subs > 0 ? "Dot 在线" : "Dot 离线";
+  el("subText").textContent = subs > 0 ? tr("dotOnline") : tr("dotOffline");
 
   const threads = state.threads || [];
   if (!selectedId && threads.length) selectedId = threads[0].id;
   if (!threads.length) {
-    el("threadList").innerHTML = `<div class="sec-label">暂无对话</div>`;
+    el("threadList").innerHTML = `<div class="sec-label">+add(key,ko,en)+</div>`;
     return;
   }
 
@@ -1674,14 +1903,14 @@ function renderSidebar() {
   const row = (t) => {
     let badge = "";
     if (t.run && t.run.status === "needs_input") {
-      badge = `<span class="nav-state is-warn">待答复</span>`;
+      badge = `<span class="nav-state is-warn">${tr("status_needs_input")}</span>`;
     } else if (isRunningThread(t)) {
       badge = `<span class="nav-state is-running" data-wait-since="${t.waiting_since || t.created_at}"><span class="tick-val">${fmtElapsed(Date.now() / 1000 - (t.waiting_since || t.created_at))}</span></span>`;
     } else if (t.status === "waiting") {
       // A plain follow-up after a finished run is not another running agent.
-      badge = '<span class="nav-state">待回复</span>';
+      badge = `<span class="nav-state">${tr("pendingReply")}</span>`;
     } else if (t.run && t.run.agents?.length) {
-      badge = `<span class="nav-state">${t.run.agents.length}路</span>`;
+      badge = `<span class="nav-state">${tr("agentCount", t.run.agents.length)}</span>`;
     }
     return `<button type="button" class="nav-item ${t.id === selectedId ? "selected" : ""}" data-id="${esc(t.id)}" title="${esc(t.subject)}">
       <span class="nav-title">${esc(t.subject)}</span>${badge}
@@ -1689,8 +1918,8 @@ function renderSidebar() {
   };
 
   let html = "";
-  if (active.length) html += `<div class="sec-label">进行中</div>` + active.map(row).join("");
-  if (recent.length) html += `<div class="sec-label">最近</div>` + recent.map(row).join("");
+  if (active.length) html += `<div class="sec-label">+add(key,ko,en)+</div>` + active.map(row).join("");
+  if (recent.length) html += `<div class="sec-label">+add(key,ko,en)+</div>` + recent.map(row).join("");
   el("threadList").innerHTML = html;
 
   document.querySelectorAll(".nav-item").forEach((btn) => {
@@ -1701,7 +1930,7 @@ function renderSidebar() {
         selectedAgentId = null;
       }
       syncUrl();
-      el("composerNote").textContent = "";
+      setFeedback(el("composerNote"), "");
       el("composerNote").classList.remove("is-error");
       if (isMobile()) setSidebarCollapsed(true);
       renderSidebar();
@@ -1724,12 +1953,12 @@ function buildStructuredMainStream(t, run) {
 
   // 1. Parent Orchestrator Message
   const modeDesc = run.execution_mode === "direct"
-    ? "交由 Dot 直接处理"
-    : (agents.length === 1 ? `派出 1 个子代理：${agents[0].role}` : `并行派出 ${agents.length} 个子代理`);
+    ? tr("direct")
+    : (agents.length === 1 ? tr("oneDispatched", agents[0].role) : tr("parallelDispatched", agents.length));
   const allInputArts = [...new Set(agents.flatMap((a) => a.input_artifacts || []))];
 
   blocks.push(`<div class="msg-user">
-    <div class="msg-user-label">主控 · ${esc(firstMsg ? firstMsg.short_time : fmtClock(run.created_at))}</div>
+    <div class="msg-user-label">${tr("orchestrator")} · ${esc(firstMsg ? firstMsg.short_time : fmtClock(run.created_at))}</div>
     <div class="user-bubble">
       <p><strong>${esc(t.subject)}</strong></p>
       <p class="user-subline">${esc(modeDesc)}</p>
@@ -1751,17 +1980,17 @@ function buildStructuredMainStream(t, run) {
   let headLabel = "";
   if (run.dispatch_state === "failed") {
     headIcon = `<span class="st-icon st-fail">${ICONS.x}</span>`;
-    headLabel = "未能送达 Dot";
+    headLabel = tr("dispatchFailed");
   } else if (askCount > 0) {
     headIcon = `<span class="breathe-dot is-warn"></span>`;
-    headLabel = `${askCount} 个子代理等待答复`;
+    headLabel = tr("agentsAwaiting", askCount);
   } else if (isRunning) {
     headIcon = `<span class="breathe-dot"></span>`;
-    headLabel = `子代理并行执行中（${doneCount}/${agents.length}）· <span class="tick-val">${totalDur}</span>`;
+    headLabel = `${tr("parallelRunning", doneCount, agents.length)} · <span class="tick-val">${totalDur}</span>`;
   } else {
     headLabel = agents.length === 1
-      ? `子代理已完成 · 用时 ${totalDur}`
-      : `${agents.length} 个子代理全部完成 · 用时 ${totalDur}`;
+      ? tr("oneFinished", totalDur)
+      : tr("allFinished", agents.length, totalDur);
   }
 
   const gridCols = agents.length === 1 ? "cols-1" : (agents.length >= 3 && agents.length !== 4 ? "cols-3" : "");
@@ -1783,7 +2012,7 @@ function buildStructuredMainStream(t, run) {
     const durHtml = isAgActive && ag.started_at
       ? `<span data-wait-since="${agStart}"><span class="tick-val">${fmtElapsed(nowSec - agStart)}</span></span>`
       : (ag.completed_at && agStart ? fmtElapsed(ag.completed_at - agStart) : "");
-    const statusLabel = [STATUS_LABELS[ag.status] || ag.status, durHtml].filter(Boolean).join(" · ");
+    const cardStatus = [statusLabel(ag.status) || ag.status, durHtml].filter(Boolean).join(" · ");
 
     const agEvents = timeline.filter((ev) => ev.agent_id === ag.id);
     const latestProgress = [...agEvents].reverse().find((ev) => ev.kind === "progress" && ev.summary);
@@ -1791,27 +2020,27 @@ function buildStructuredMainStream(t, run) {
     let previewText = "";
     let previewCls = "";
     if (ag.status === "needs_input" && ag.pending_question?.question) {
-      previewText = `提问：${ag.pending_question.question}`;
+      previewText = tr("question", ag.pending_question.question);
       previewCls = "is-ask";
     } else if (ag.full_output) {
       previewText = stripMarkdownPreview(ag.full_output).slice(0, 150);
     } else if (latestProgress) {
       previewText = latestProgress.summary;
     } else if (ag.status === "running") {
-      previewText = "正在执行任务…";
+      previewText = tr("working");
       previewCls = "is-muted";
     } else if (ag.status === "queued") {
-      previewText = "等待启动…";
+      previewText = tr("waitingStart");
       previewCls = "is-muted";
     } else {
-      previewText = ag.summary || "无文本输出";
+      previewText = agentSummary(ag) || tr("noOutput");
       previewCls = "is-muted";
     }
 
     const footLeft = [];
     if (ag.full_output) footLeft.push(fmtChars(ag.full_output.length));
-    if ((ag.artifact_ids || []).length) footLeft.push(`${ag.artifact_ids.length} 个文件`);
-    if (ag.spec_check?.status === "mismatch") footLeft.push("配置有差异");
+    if ((ag.artifact_ids || []).length) footLeft.push(tr("fileCount", ag.artifact_ids.length));
+    if (ag.spec_check?.status === "mismatch") footLeft.push(tr("specMismatch"));
     const isSelected = selectedAgentId === ag.id;
 
     return `<button type="button" class="agent-card ${isSelected ? "is-selected" : ""} ${ag.status === "needs_input" ? "is-needs-input" : ""}" data-open-agent="${esc(ag.id)}">
@@ -1825,28 +2054,28 @@ function buildStructuredMainStream(t, run) {
         </div>
         <div class="card-status ${statusCls}">
           ${statusIconHtml(ag.status)}
-          <span>${statusLabel}</span>
+          <span>${cardStatus}</span>
         </div>
       </div>
       <div class="card-preview ${previewCls}">${esc(previewText)}</div>
       <div class="card-foot">
-        <span>${esc(footLeft.join(" · ") || (isAgActive ? "点击进入子对话" : "已结束"))}</span>
-        <span class="card-open-cue">${isSelected ? "正在查看" : (ag.status === "needs_input" ? "去答复 ›" : "查看子对话 ›")}</span>
+        <span>${esc(footLeft.join(" · ") || (isAgActive ? tr("openConversation") : tr("ended")))}</span>
+        <span class="card-open-cue">${isSelected ? tr("viewing") : (ag.status === "needs_input" ? tr("replyCue") : tr("viewConversation"))}</span>
       </div>
     </button>`;
   }).join("");
 
   const dispatchFailHtml = run.dispatch_state === "failed"
-    ? `<div class="swarm-error-banner">任务未能推送到 Dot，请确认左下角 Dot 是否在线。</div>`
+    ? `<div class="swarm-error-banner">+add(key,ko,en)+</div>`
     : "";
 
-  blocks.push(`<section class="swarm-branch" aria-label="子代理分支">
+  blocks.push(`<section class="swarm-branch" aria-label="${tr("agentsSection")}">
     <div class="swarm-head">
       <div class="swarm-head-left" ${isRunning ? `data-wait-since="${runStart}"` : ""}>
         ${headIcon}
         <span>${headLabel}</span>
       </div>
-      <span class="swarm-head-hint">点击任意子代理卡片进入独立会话</span>
+      <span class="swarm-head-hint">+add(key,ko,en)+</span>
     </div>
     ${dispatchFailHtml}
     <div class="swarm-grid ${gridCols}">${cardsHtml}</div>
@@ -1855,11 +2084,11 @@ function buildStructuredMainStream(t, run) {
   // 3. Batch-wide steering sent to all agents (agent_id == null)
   for (const ev of timeline) {
     if (ev.kind === "control" && !ev.agent_id && (ev.content || ev.action === "cancel")) {
-      const tag = { steer: "补充给全部子代理", answer: "答复全部子代理", cancel: "取消全部子代理" }[ev.action] || "指令";
+      const tag = { steer: tr("steerAll"), answer: tr("answerAll"), cancel: tr("cancelAll") }[ev.action] || tr("instruction");
       blocks.push(`<div class="msg-user">
         <div class="msg-user-label">${esc(tag)} · ${esc(fmtClock(ev.created_at))}</div>
         <div class="user-bubble">
-          ${renderMarkdown(ev.content || ev.summary || "已请求取消")}
+          ${renderMarkdown(ev.content || controlSummary(ev) || tr("requestedCancel"))}
           ${renderArtifacts(ev.artifact_ids, metaMap)}
         </div>
       </div>`);
@@ -1884,17 +2113,17 @@ function renderPlainTurn(t, m, idx) {
   const isCol = isLong ? (collapsePrefs.has(k) ? collapsePrefs.get(k) : false) : false;
 
   if (m.sender === "gemini" || m.sender === "user") {
-    const who = m.sender === "user" ? "你" : "主控";
+    const who = m.sender === "user" ? tr("you") : tr("orchestrator");
     return `<div class="msg-user">
       <div class="msg-user-label">${who} · ${esc(m.short_time)}</div>
       <div class="user-bubble">
         <div class="collapsible-body ${isCol ? "is-collapsed" : ""}">${renderMarkdown(body)}</div>
-        ${isLong ? `<div style="margin-top:6px;"><button type="button" class="text-btn toggle-col" data-k="${esc(k)}">${isCol ? `展开全文 (${fmtChars(body.length)})` : "收起"}</button></div>` : ""}
+        ${isLong ? `<div style="margin-top:6px;"><button type="button" class="text-btn toggle-col" data-k="${esc(k)}">${isCol ? tr("expandMessage", fmtChars(body.length)) : tr("collapse")}</button></div>` : ""}
       </div>
     </div>`;
   }
 
-  const metaParts = [m.models_used, m.latency_str ? `用时 ${m.latency_str}` : "", m.short_time].filter(Boolean);
+  const metaParts = [m.models_used, m.latency_str ? tr("elapsed", m.latency_str) : "", m.short_time].filter(Boolean);
   return `<article class="msg-ai">
     <div class="ai-avatar kind-dot">D</div>
     <div class="ai-main">
@@ -1906,20 +2135,20 @@ function renderPlainTurn(t, m, idx) {
         <div class="prose">${renderMarkdown(body)}</div>
       </div>
       <div class="msg-actions">
-        <button type="button" class="icon-btn copy-msg-btn" data-msg-id="${esc(m.id)}" title="复制原文" aria-label="复制原文">${ICONS.copy}</button>
-        ${isLong ? `<button type="button" class="text-btn toggle-col" data-k="${esc(k)}">${isCol ? `展开全文 (${fmtChars(body.length)})` : "收起"}</button>` : ""}
+        <button type="button" class="icon-btn copy-msg-btn" data-msg-id="${esc(m.id)}" title="${tr("copyOriginal")}" aria-label="${tr("copyOriginal")}">${ICONS.copy}</button>
+        ${isLong ? `<button type="button" class="text-btn toggle-col" data-k="${esc(k)}">${isCol ? tr("expandMessage", fmtChars(body.length)) : tr("collapse")}</button>` : ""}
       </div>
     </div>
   </article>`;
 }
 
-function renderChat(scrollBottom = false) {
+function renderChat(scrollBottom = false, keepTarget = false) {
   const { t, run } = currentThreadAndRun();
   if (!t) {
     el("chatTitle").textContent = "DotMCP";
     el("chatCol").innerHTML = `<div class="empty-state">
-      <div class="empty-state-title">还没有对话记录</div>
-      <div>在下方发消息给 Dot，或由 主控 派发子代理任务</div>
+      <div class="empty-state-title">+add(key,ko,en)+</div>
+      <div>+add(key,ko,en)+</div>
     </div>`;
     renderComposer(null, null);
     return;
@@ -1942,14 +2171,14 @@ function renderChat(scrollBottom = false) {
       const note = t.progress_note ? ` · ${esc(t.progress_note)}` : "";
       html += `<div class="thinking-row" data-wait-since="${t.waiting_since || t.updated_at}">
         <span class="breathe-dot"></span>
-        <span>Dot 正在思考 · <span class="tick-val">${fmtElapsed(Date.now() / 1000 - (t.waiting_since || t.updated_at))}</span>${note}</span>
+        <span>+add(key,ko,en)+ · <span class="tick-val">${fmtElapsed(Date.now() / 1000 - (t.waiting_since || t.updated_at))}</span>${note}</span>
       </div>`;
     }
   }
 
   el("chatCol").innerHTML = html;
   bindMainInteractions(t);
-  renderComposer(t, run);
+  renderComposer(t, run, keepTarget);
 
   if (scrollBottom) {
     const sc = el("chatScroll");
@@ -2019,7 +2248,7 @@ function renderSubDrawer(resetScroll = false) {
   el("drawerAvatar").className = `ai-avatar ${av.cls}`;
   el("drawerAvatar").textContent = av.text;
   el("drawerRole").textContent = ag.role;
-  el("drawerMeta").textContent = [model, effort, env, STATUS_LABELS[ag.status] || ag.status, durStr].filter(Boolean).join(" · ");
+  el("drawerMeta").textContent = [model, effort, env, statusLabel(ag.status) || ag.status, durStr].filter(Boolean).join(" · ");
   el("drawerCopyBtn").disabled = !ag.full_output;
 
   // Sibling tabs for instant switching
@@ -2043,11 +2272,11 @@ function renderSubDrawer(resetScroll = false) {
   // 1. Assigned prompt (collapsible user bubble)
   const promptKey = `prompt:${ag.id}`;
   const promptOpen = disclosureState.has(promptKey) ? disclosureState.get(promptKey) : false;
-  const extraSpecs = [ag.workdir ? `目录 ${ag.workdir}` : "", ag.read_only ? "只读" : "", (ag.plugins || []).length ? `插件 ${ag.plugins.join("、")}` : ""].filter(Boolean).join(" · ");
+  const extraSpecs = [ag.workdir ? tr("directory", ag.workdir) : "", ag.read_only ? tr("readOnly") : "", (ag.plugins || []).length ? tr("plugins", ag.plugins.join(", ")) : ""].filter(Boolean).join(" · ");
 
   if (ag.prompt) {
     turns.push(`<div class="msg-user">
-      <div class="msg-user-label">分配给「${esc(ag.role)}」的任务${extraSpecs ? ` · ${esc(extraSpecs)}` : ""}</div>
+      <div class="msg-user-label">${esc(tr("assignedTask", ag.role))}${extraSpecs ? ` · ${esc(extraSpecs)}` : ""}</div>
       <details class="prompt-disclosure" data-disc="${esc(promptKey)}" ${promptOpen ? "open" : ""}>
         <summary>
           <span>${esc(stripMarkdownPreview(ag.prompt).slice(0, 68))}${ag.prompt.length > 68 ? "…" : ""}</span>
@@ -2061,7 +2290,7 @@ function renderSubDrawer(resetScroll = false) {
     </div>`);
   } else if ((ag.input_artifacts || []).length) {
     turns.push(`<div class="msg-user">
-      <div class="msg-user-label">输入文件</div>
+      <div class="msg-user-label">+add(key,ko,en)+</div>
       <div class="user-bubble">${renderArtifacts(ag.input_artifacts, metaMap)}</div>
     </div>`);
   }
@@ -2074,7 +2303,7 @@ function renderSubDrawer(resetScroll = false) {
     const latestAct = activityEvents[activityEvents.length - 1];
     const actSummary = isAgActive
       ? `${humanStepText(latestAct)}`
-      : `执行过程（${activityEvents.length} 条记录）`;
+      : tr("activityCount", activityEvents.length);
     turns.push(`<details class="activity-disclosure" data-disc="${esc(actKey)}" ${actOpen ? "open" : ""}>
       <summary>
         ${statusIconHtml(isAgActive ? "running" : ag.status)}
@@ -2102,7 +2331,7 @@ function renderSubDrawer(resetScroll = false) {
         <div class="ai-main">
           <div class="ai-header">
             <span class="ai-name">${esc(ag.role)}</span>
-            <span class="ai-warn">${isPending ? "等待你答复" : "历史提问"}</span>
+            <span class="ai-warn">${isPending ? tr("awaitingYourReply") : tr("previousQuestion")}</span>
             <span class="ai-meta">${esc(fmtClock(ev.created_at))}</span>
           </div>
           <div class="ask-callout">
@@ -2112,11 +2341,11 @@ function renderSubDrawer(resetScroll = false) {
         </div>
       </article>`);
     } else if (ev.kind === "control" && (ev.content || ev.action === "cancel")) {
-      const tag = { steer: "补充指令", answer: "你的答复", cancel: "取消任务" }[ev.action] || "指令";
+      const tag = { steer: tr("steer"), answer: tr("yourReply"), cancel: tr("cancelTask") }[ev.action] || tr("instruction");
       turns.push(`<div class="msg-user">
         <div class="msg-user-label">${esc(tag)} · ${esc(fmtClock(ev.created_at))}</div>
         <div class="user-bubble">
-          ${renderMarkdown(ev.content || ev.summary || "已请求取消")}
+          ${renderMarkdown(ev.content || controlSummary(ev) || tr("requestedCancel"))}
           ${renderArtifacts(ev.artifact_ids, metaMap)}
         </div>
       </div>`);
@@ -2126,10 +2355,10 @@ function renderSubDrawer(resetScroll = false) {
   // 4. Final Output or Live Thinking State
   if (ag.full_output != null && ag.full_output !== "") {
     const warn = ag.spec_check?.status === "mismatch" && ag.spec_check.warning
-      ? `<span class="ai-warn">配置不符：${esc(ag.spec_check.warning)}</span>` : "";
+      ? `<span class="ai-warn">${esc(tr("specMismatchDetails", localizeSpecWarning(ag.spec_check.warning)))}</span>` : "";
     const failTag = ag.status === "failed"
-      ? `<span class="ai-fail">执行失败</span>`
-      : (ag.status === "partial" ? `<span class="ai-warn">部分完成</span>` : "");
+      ? `<span class="ai-fail">${tr("executionFailed")}</span>`
+      : (ag.status === "partial" ? `<span class="ai-warn">${tr("status_partial")}</span>` : "");
     turns.push(`<article class="msg-ai">
       <div class="ai-avatar ${av.cls}">${av.text}</div>
       <div class="ai-main">
@@ -2145,10 +2374,10 @@ function renderSubDrawer(resetScroll = false) {
   } else if (isAgActive) {
     turns.push(`<div class="thinking-row" data-wait-since="${startAt}">
       <span class="breathe-dot ${ag.status === "needs_input" ? "is-warn" : ""}"></span>
-      <span>${ag.status === "needs_input" ? "等待答复后继续…" : `正在执行 · <span class="tick-val">${fmtElapsed(nowSec - startAt)}</span>`}</span>
+      <span>${ag.status === "needs_input" ? tr("resumeAfterReply") : `${tr("executing")} · <span class="tick-val">${fmtElapsed(nowSec - startAt)}</span>`}</span>
     </div>`);
   } else {
-    turns.push(`<div class="thinking-row" style="color:var(--text-muted);">${esc(ag.summary || STATUS_LABELS[ag.status] || "已结束")}</div>`);
+    turns.push(`<div class="thinking-row" style="color:var(--text-muted);">${esc(agentSummary(ag) || statusLabel(ag.status) || tr("ended"))}</div>`);
   }
 
   el("drawerThread").innerHTML = turns.join("");
@@ -2173,8 +2402,8 @@ function renderSubDrawer(resetScroll = false) {
   if (isAgActive) {
     el("drawerForceBtn").hidden = !ag.cancel_requested;
     el("drawerInput").placeholder = ag.status === "needs_input"
-      ? `答复「${ag.role}」的提问，按 Enter 发送…`
-      : `给「${ag.role}」补充指令，按 Enter 发送…`;
+      ? tr("replyToRole", ag.role)
+      : tr("steerRole", ag.role);
   }
 
   if (resetScroll) {
@@ -2199,7 +2428,7 @@ function bindArtifactLinks(scopeSelector) {
 
 /* ---------------- Composers & Actions ---------------- */
 
-function renderComposer(t, run) {
+function renderComposer(t, run, keepTarget = false) {
   const isActiveRun = Boolean(run && run.active_count > 0);
   const target = el("agentTarget");
   const cancelBtn = el("cancelBtn");
@@ -2212,29 +2441,29 @@ function renderComposer(t, run) {
   if (isActiveRun) {
     const activeAgents = run.agents.filter((a) => ["queued", "running", "needs_input"].includes(a.status));
     const current = target.value;
-    const optsHtml = '<option value="">全部运行中子代理</option>' + activeAgents.map((a) =>
-      `<option value="${esc(a.id)}">${esc(a.role)}${a.status === "needs_input" ? "（待答复）" : ""}</option>`
+    const optsHtml = `<option value="">${tr("allAgents")}</option>` + activeAgents.map((a) =>
+      `<option value="${esc(a.id)}">${esc(a.role)}${a.status === "needs_input" ? tr("awaitingLabel") : ""}</option>`
     ).join("");
     if (target.innerHTML !== optsHtml) {
       target.innerHTML = optsHtml;
-      target.value = activeAgents.some((a) => a.id === current)
+      target.value = (keepTarget && !current) || activeAgents.some((a) => a.id === current)
         ? current
         : (activeAgents.find((a) => a.status === "needs_input")?.id || "");
     }
     forceBtn.hidden = !activeAgents.some((a) => a.cancel_requested);
     input.placeholder = activeAgents.some((a) => a.status === "needs_input")
-      ? "回复子代理提问，按 Enter 发送…"
-      : "给运行中的子代理补充说明，按 Enter 发送…";
+      ? tr("replyToAgent")
+      : tr("steerAgents");
   } else {
     forceBtn.hidden = true;
-    input.placeholder = t ? "继续追问 Dot，按 Enter 发送…" : "给 Dot 发消息，按 Enter 发送…";
+    input.placeholder = t ? tr("followUp") : tr("messageDot");
   }
 
   const subs = state.active_subscriptions || 0;
-  const subLabel = subs > 0 ? "Dot 在线" : "Dot 离线";
+  const subLabel = subs > 0 ? tr("dotOnline") : tr("dotOffline");
   el("composerCaption").textContent = isActiveRun
-    ? `${subLabel} · ${run.active_count} 路子代理运行中`
-    : `${subLabel} · 实时同步`;
+    ? tr("syncActive", subLabel, run.active_count)
+    : tr("syncLive", subLabel);
 }
 
 function autoResize(ta) {
@@ -2245,10 +2474,10 @@ function autoResize(ta) {
 async function sendControl({ run, agentId, message, cancel = false, force = false, noteEl, inputEl, buttons }) {
   noteEl.classList.remove("is-error");
   if (!cancel && !message) return;
-  if (cancel && !window.confirm(force ? "立即强制终止并释放并发槽位？" : "向 Dot 发送取消请求？")) return;
+  if (cancel && !window.confirm(force ? tr("confirmForce") : tr("confirmCancel"))) return;
 
   buttons.forEach((b) => { b.disabled = true; });
-  noteEl.textContent = "正在发送…";
+  setFeedback(noteEl, "sending");
   try {
     const ag = run.agents.find((a) => a.id === agentId);
     const action = cancel ? "cancel" : (ag?.status === "needs_input" ? "answer" : "steer");
@@ -2258,15 +2487,15 @@ async function sendControl({ run, agentId, message, cancel = false, force = fals
       body: JSON.stringify({ run_id: run.id, agent_id: agentId, action, message, force }),
     });
     const res = await resp.json();
-    if (!resp.ok) throw new Error(res.error || "发送失败");
+    if (!resp.ok) throw new Error(res.error || "");
     inputEl.value = "";
     autoResize(inputEl);
-    noteEl.textContent = force
-      ? "已强制终止"
-      : ((res.webhook_deliveries || []).some((x) => x.ok) ? "已送达 Dot" : "已保存，等待 Dot 拉取");
+    setFeedback(noteEl, force
+      ? "forceStopped"
+      : ((res.webhook_deliveries || []).some((x) => x.ok) ? "delivered" : "savedForDot"));
     await loadSelectedRun(true);
   } catch (err) {
-    noteEl.textContent = err.message || "发送失败";
+    setFeedback(noteEl, "sendFailed", err.message);
     noteEl.classList.add("is-error");
   } finally {
     buttons.forEach((b) => { b.disabled = false; });
@@ -2296,7 +2525,7 @@ async function submitMainComposer({ cancel = false, force = false } = {}) {
   note.classList.remove("is-error");
   if (!message) return;
   el("sendBtn").disabled = true;
-  note.textContent = "正在发送…";
+  setFeedback(note, "sending");
   try {
     const resp = await fetch("/chat/api/message", {
       method: "POST",
@@ -2304,13 +2533,13 @@ async function submitMainComposer({ cancel = false, force = false } = {}) {
       body: JSON.stringify({ thread_id: t ? t.id : "", message }),
     });
     const res = await resp.json();
-    if (!resp.ok) throw new Error(res.error || "发送失败");
+    if (!resp.ok) throw new Error(res.error || "");
     if (res.thread_id) selectedId = res.thread_id;
     input.value = "";
     autoResize(input);
-    note.textContent = (res.webhook_deliveries || []).some((x) => x.ok) ? "已发送" : "已保存";
+    setFeedback(note, (res.webhook_deliveries || []).some((x) => x.ok) ? "sent" : "saved");
   } catch (err) {
-    note.textContent = err.message || "发送失败";
+    setFeedback(note, "sendFailed", err.message);
     note.classList.add("is-error");
   } finally {
     el("sendBtn").disabled = false;
@@ -2358,8 +2587,8 @@ async function loadSelectedRun(force = false) {
 
 function connectSSE() {
   const es = new EventSource("/chat/api/stream");
-  es.onopen = () => { el("sseState").textContent = "实时"; };
-  es.onerror = () => { el("sseState").textContent = "重连中"; };
+  es.onopen = () => updateConnectionLabel("live");
+  es.onerror = () => updateConnectionLabel("reconnecting");
   es.onmessage = (evt) => {
     try {
       const next = JSON.parse(evt.data);
@@ -2367,6 +2596,7 @@ function connectSSE() {
       const prevCount = prevT ? prevT.message_count : 0;
       const prevSeq = prevT?.run?.last_seq || 0;
       state = next;
+      hasSnapshot = true;
       if (!selectedId || !(state.threads || []).some((x) => x.id === selectedId)) {
         selectedId = state.threads && state.threads[0] ? state.threads[0].id : null;
       }
@@ -2443,32 +2673,53 @@ function setTheme(dark) {
 if (localStorage.getItem("dot_mcp_theme") === "dark") setTheme(true);
 el("themeBtn").addEventListener("click", () => setTheme(document.documentElement.getAttribute("data-theme") !== "dark"));
 
-function openModal(title, text) {
+function renderModalLabels() {
+  el("modalTitle").textContent = modalTitleKey ? tr(modalTitleKey) : modalTitle;
+  el("modalContent").textContent = modalTextKey ? tr(modalTextKey) : modalText;
+  el("copyModalBtn").textContent = tr(modalCopied ? "copied" : "copy");
+}
+
+function openModal(title, text, { titleKey = "", textKey = "" } = {}) {
+  modalTitle = title;
   modalText = text;
-  el("modalTitle").textContent = title;
-  el("modalContent").textContent = text;
+  modalTitleKey = titleKey;
+  modalTextKey = textKey;
+  modalCopied = false;
+  clearTimeout(modalCopyTimer);
+  renderModalLabels();
   el("modalBackdrop").classList.add("open");
 }
 el("mdBtn").addEventListener("click", async () => {
   if (!selectedId) return;
   const r = await fetch(`/chat/api/thread-md?id=${encodeURIComponent(selectedId)}`);
-  openModal(`${selectedId}.md`, r.ok ? await r.text() : "(未找到)");
+  openModal(`${selectedId}.md`, r.ok ? await r.text() : "", { textKey: r.ok ? "" : "notFound" });
 });
 el("subStatusBtn").addEventListener("click", () => {
-  openModal("连接状态与协议日志", JSON.stringify({
+  openModal("", JSON.stringify({
     active_subscriptions: state.active_subscriptions,
     subscriptions: state.subscriptions,
     recent_protocol_trace: state.trace,
-  }, null, 2));
+  }, null, 2), { titleKey: "connectionLog" });
 });
 el("closeModalBtn").addEventListener("click", () => el("modalBackdrop").classList.remove("open"));
 el("modalBackdrop").addEventListener("click", (e) => { if (e.target === el("modalBackdrop")) el("modalBackdrop").classList.remove("open"); });
 el("copyModalBtn").addEventListener("click", async () => {
-  await navigator.clipboard.writeText(modalText);
-  el("copyModalBtn").textContent = "已复制";
-  setTimeout(() => { el("copyModalBtn").textContent = "复制"; }, 1200);
+  await navigator.clipboard.writeText(el("modalContent").textContent);
+  modalCopied = true;
+  renderModalLabels();
+  clearTimeout(modalCopyTimer);
+  modalCopyTimer = setTimeout(() => {
+    modalCopied = false;
+    renderModalLabels();
+  }, 1200);
 });
 
+el("languageBtn").addEventListener("click", () => {
+  const next = language === "ko" ? "en" : "ko";
+  try { localStorage.setItem(LANGUAGE_STORAGE_KEY, next); } catch (_) {}
+  setLanguage(next);
+});
+setLanguage(readLanguage());
 if (isMobile()) setSidebarCollapsed(true);
 
 setInterval(() => {

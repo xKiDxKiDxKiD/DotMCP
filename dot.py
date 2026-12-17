@@ -11,6 +11,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from i18n import tr
+
 DATA = Path(__file__).resolve().parent / ".data"
 LOCAL = "http://127.0.0.1:18787/mcp/orchestrator"
 
@@ -28,7 +30,7 @@ def stdio():
             except httpx.HTTPError:
                 if "id" in msg:
                     print(json.dumps({"jsonrpc": "2.0", "id": msg["id"],
-                                      "error": {"code": -32603, "message": "Check DotMCP local service"}}), flush=True)
+                                      "error": {"code": -32603, "message": tr("DotMCP 로컬 서비스를 확인하세요", "Check DotMCP local service")}}), flush=True)
 
 
 def funnel_origin():
@@ -36,10 +38,19 @@ def funnel_origin():
     if path.exists():
         value = path.read_text().strip()
     else:
-        print("在另一终端执行 tailscale funnel --bg 18788，按提示启用公网访问。")
-        value = input("粘贴 Funnel HTTPS 地址（例如 https://device.example.ts.net）：").strip()
+        print(tr(
+            "다른 터미널에서 tailscale funnel --bg 18788을 실행하고 안내에 따라 공개 액세스를 활성화하세요.",
+            "Run tailscale funnel --bg 18788 in another terminal and follow the prompts to enable public access.",
+        ))
+        value = input(tr(
+            "Funnel HTTPS 주소를 붙여 넣으세요(예: https://device.example.ts.net): ",
+            "Paste the Funnel HTTPS URL (e.g., https://device.example.ts.net): ",
+        )).strip()
     if not re.fullmatch(r"https://[a-z0-9-]+(?:[.][a-z0-9-]+)+[.]ts[.]net/?", value, re.I):
-        raise SystemExit("需要 Funnel 输出的 https://设备名.网络名.ts.net 根地址，不含 /mcp")
+        raise SystemExit(tr(
+            "Funnel이 출력한 https://device.network.ts.net 형식의 루트 주소를 입력하세요. /mcp는 제외하세요.",
+            "Enter the root HTTPS URL printed by Funnel (https://device.network.ts.net) without /mcp.",
+        ))
     origin = value.rstrip("/").lower()
     path.write_text(origin)
     return origin
@@ -49,12 +60,12 @@ async def open_ngrok():
     try:
         import ngrok
     except ImportError:
-        raise SystemExit("请运行 uv run --extra ngrok dot.py ngrok") from None
+        raise SystemExit(tr("uv run --extra ngrok dot.py ngrok를 실행하세요.", "Run uv run --extra ngrok dot.py ngrok.")) from None
     token = DATA / "ngrok"
     if not token.exists():
         value = getpass.getpass("ngrok authtoken (https://dashboard.ngrok.com/get-started/your-authtoken): ").strip()
         if not value:
-            raise SystemExit("Missing ngrok authtoken")
+            raise SystemExit(tr("ngrok authtoken이 필요합니다", "Missing ngrok authtoken"))
         token.write_text(value)
     return await ngrok.forward("127.0.0.1:18788", authtoken=token.read_text().strip())
 
@@ -92,7 +103,7 @@ async def serve(mode="tailscale"):
                     return await server.Response(status_code=404)(scope, receive, send)
             await server.app(scope, receive, send)
 
-        print("本地面板: http://127.0.0.1:18787/chat\nDot MCP:", origin + "/mcp", "\n授权密码:", password, "\n本地主控:", LOCAL,
+        print(tr("로컬 대시보드: http://127.0.0.1:18787/chat\nDot MCP:", "Local dashboard: http://127.0.0.1:18787/chat\nDot MCP:"), origin + "/mcp", tr("\n승인 비밀번호:", "\nApproval password:"), password, tr("\n로컬 오케스트레이터:", "\nLocal orchestrator:"), LOCAL,
               "\nstdio: uv run --directory \"" + str(DATA.parent) + "\" dot.py stdio", flush=True)
         config = uvicorn.Config(router, proxy_headers=False, access_log=False, ws="none")
         await uvicorn.Server(config).serve(sockets=sockets)

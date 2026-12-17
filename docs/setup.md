@@ -1,95 +1,22 @@
-# DotMCP 安装与连接
+# 연결과 검증
 
-DotMCP 需要接两端。**ChatGPT 里的 Dot 接收任务，本地 Codex 等客户端派发任务。**
+[English](setup.en.md) · [작업 절차](../STUDIO.md)
 
-先在电脑上打开 ChatGPT 网页版，进入 **Plugins（插件）→ ＋ → Add custom MCP server（添加自定义 MCP 服务器）**。看到表单后，按下面的步骤生成地址。已有地址可直接跳到[填写表单](#连接-chatgpt-中的-dot)。
+## 기본 설정
 
-> **找不到入口？** 新版插件页无需先开开发者模式。[OpenAI 帮助中心](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)未保证 Plus 个人账号可用。请确认当前账号和工作区有添加权限。只运行 `codex mcp add` 不会给 ChatGPT 添加插件。
+Python 3.12와 uv를 준비하고 프로젝트 폴더에서 `uv sync`를 실행합니다. 한국어가 기본입니다. 영어로 실행하려면 서버 시작 전에 PowerShell에서 `$env:DOTMCP_LANG='en'`, Bash에서 `export DOTMCP_LANG=en`을 지정합니다. 웹 채팅의 언어는 화면에서 바꿉니다. 사용자 메시지는 번역하지 않습니다.
 
-## 启动
+기존 사설 수신기를 사용 중이면 그 프로필과 계정별 저장소를 유지합니다. 별도 수신기를 동시에 열지 마세요. 표준 실행기 `uv run dot.py`는 Tailscale Funnel을, `uv run --extra ngrok dot.py ngrok`는 ngrok을 전제로 합니다. 둘 다 외부 노출 범위를 확인한 환경에서만 사용합니다. 사설 터널이 필요한 경우 공개 방식으로 대체하지 마세요. 기본 로컬 관리 포트 18787과 `.data`의 인증 정보 및 원장을 외부에 공유하지 마세요.
 
-默认使用 [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel)，无需 ngrok。安装并登录 Tailscale，安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，[下载并解压项目](https://github.com/gulagala001/DotMCP/archive/refs/heads/main.zip)。在含有 `dot.py` 的目录打开终端。
+## Dot 수신 규칙
 
-1. 首次在终端运行以下命令，按提示批准 Funnel。它会把本机 18788 端口公开到互联网，请先确认该端口未被其他程序使用。已有其他 Funnel 服务时请先检查配置，避免覆盖。
+1. 호스트마다 별도 플러그인과 자격 증명을 사용합니다. 도구를 변경하면 연결된 앱에서 다시 검색합니다. 일반 작업에는 `get_pending_tasks`, `dot_status_update`, `dot_reply`가 모두 필요합니다.
+2. 해당 수신방의 기존 `task.dispatched` 구독과 처리 규칙을 확인합니다. 없을 때만 승인 후 등록합니다. 특정 시험 ID만 허용한 규칙은 일반 작업을 처리하지 못할 수 있습니다.
+3. 일반 이벤트가 오면 허용된 채널과 이벤트의 `thread_id`에 맞는 대기 작업을 읽습니다. `latest_message_id`와 이벤트의 `message_id`가 일치할 때만 처리합니다. 기존 진행 메모와 결과를 확인한 뒤 한 번만 작업하고 같은 스레드에 답합니다. 배치와 제어는 `get_pending_runs`로 조회합니다.
+4. 활성 구독 1개와 HTTP 200만으로 자동 실행을 판단하지 마세요. 별도 채팅 개입 없이 실제 진행 회신과 결과가 도착해야 합니다. 불확실하면 기존 ID만 조회하고 재발주하지 않습니다.
 
-   ```sh
-   tailscale funnel --bg 18788
-   ```
+## 로컬 도구
 
-2. 在项目目录运行以下命令，首次粘贴上一步输出的 HTTPS 根地址，例如 `https://device.example.ts.net`。程序保存地址，不检查隧道在线状态。
+표준 서버를 실행 중인 장비에서 `codex mcp add dot -- uv run --directory "/path/to/DotMCP" dot.py stdio`로 로컬 총괄을 연결합니다. 상태는 `uv run dot_mcp_cli.py threads`, 도움말은 `uv run dot_mcp_cli.py --help`로 봅니다. 기본 패널은 로컬 전용 `http://127.0.0.1:18787/chat`입니다. 이 명령들은 별도 사설 수신기의 DB를 자동 선택하지 않습니다.
 
-   ```sh
-   uv run dot.py
-   ```
-
-3. 保持窗口运行。重启后通常只需重复第二步的启动命令。地址变更时删除 `.data/funnel` 再启动并更新 Dot 连接。每次启动会生成新的授权密码。
-
-**停止共享**：Ctrl+C 只结束 DotMCP。后台 Funnel 会持续转发该端口并在重启后恢复。不再使用时执行 `tailscale funnel --https=443 off`（确认此 HTTPS 监听没有其他用途），用 `tailscale funnel status` 核对。
-
-### 备选 ngrok
-
-不使用 Tailscale 时运行 `uv run --extra ngrok dot.py ngrok`，首次输入自己的 [ngrok Authtoken](https://dashboard.ngrok.com/get-started/your-authtoken)。已有 ngrok 用户继续使用此命令即可。免费版有[流量限制和浏览器提示页](https://ngrok.com/docs/pricing-limits/free-plan-limits)。
-
-## 连接 ChatGPT 中的 Dot
-
-1. 回到 ChatGPT 网页版，打开 **Plugins → ＋ → Add custom MCP server**。
-2. 名称填 `DotMCP`，连接方式选 **Server URL**。
-3. 粘贴启动窗口里 **Dot MCP** 后面的完整地址，例如 `https://device.example.ts.net/mcp`。这里要带 `/mcp`。
-4. 认证选 **OAuth**，阅读并确认风险提示，点击 **Create as a plugin**。授权时核对域名，输入启动窗口显示的授权密码。
-5. 在 Dot 会话中启用 DotMCP，发送下面这段话。
-
-> 请订阅这个连接的 task.dispatched。收到事件后用 get_pending_runs 查看批次，普通消息用 get_pending_tasks 领取并用 dot_reply 回复。批次任务按执行端说明启动原生子代理，使用 agent_start 和 agent_complete 回报。不要启用付费服务。缺少能力时用 agent_ask 告知主控。
-
-想确认订阅是否成功？在项目目录另开终端，运行 `uv run dot_mcp_cli.py mcp list_subagents`。如果 `active_dot_subscriptions` 为 0，请确认 Dot 支持 MCP Events 并重新订阅。
-
-## 连接本地客户端
-
-**Codex CLI** 用户把路径换成自己的项目目录，执行下面的命令，再打开新会话。保持原来的服务窗口运行。
-
-```sh
-codex mcp add dot -- uv run --directory "C:/Tools/DotMCP" dot.py stdio
-```
-
-**其他客户端** 任选下面一种方式。
-
-支持 stdio 的客户端可以配置如下。替换为解压目录的绝对路径，Windows 可写成 C:/Tools/DotMCP。
-
-```json
-{
-  "mcpServers": {
-    "dot": {
-      "command": "uv",
-      "args": ["run", "--directory", "/absolute/path/to/DotMCP", "dot.py", "stdio"]
-    }
-  }
-}
-```
-
-使用 Streamable HTTP 时，地址为 `http://127.0.0.1:18787/mcp/orchestrator`，Bearer 令牌取自本机 `.data/client`。只在可信客户端填写。无需同时配两种方式。
-
-## 验证连接
-
-向本地主控发送以下请求。
-
-> 先调用 list_subagents 检查 active_dot_subscriptions。为 0 就停止并提醒我重新订阅。否则用 spawn_subagents 派两个独立的纯推理任务，分别计算 17×19 和 23×29，使用 wait_subagents 回收并报告实际结果。
-
-公网连接和 Dot 自动唤醒尚未完成实机验证。预期结果为 323 和 667。订阅计数仅代表本地有未到期记录，收到实际结果才算连通。电脑需保持在线。订阅过期请重新订阅，授权过期请重新连接。
-
-## 本地任务面板与命令行
-
-打开 [DotMCP 面板](http://127.0.0.1:18787/chat)，输入启动窗口的授权密码。支持实时对话、历史记录、批次及子代理详情、答复提问、补充指令、取消、附件下载、Markdown 导出和深浅色切换。面板和主控 API 仅在本机提供，不要将 18787 端口共享到公网。
-
-可选命令行工具支持发送、等待、查看记录、上传文件及调用 MCP 工具。
-
-```sh
-uv run dot_mcp_cli.py threads
-uv run dot_mcp_cli.py --help
-```
-
-## 数据与限制
-
-仅供单人自用。所选隧道转发 Dot 端的 MCP 与 OAuth 流量，任务和附件会传给 Dot。请勿提交敏感信息。主控端口只在本机使用。项目目录下的 .data 存有明文凭据、任务和文件，请勿共享、同步或提交。退出用 Ctrl+C。
-
-本仓库不包含本地电脑控制组件。模型和执行环境由账户决定。
-
-离线测试可运行 `uv run python -m unittest`。
+[읽기 전용 플러그인](../plugins/dot-receipts)은 `DOT_RECEIPT_DB`에 지정한 한 장비의 원장만 읽습니다. 도구 인수로 경로를 받지 않습니다. 실행 모델·권한·비용은 계정에서 실제로 지원되는 범위를 확인하세요.

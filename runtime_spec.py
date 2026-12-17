@@ -7,6 +7,8 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from i18n import tr
+
 # ---------------- Canonical Models, Efforts & Environments ----------------
 
 ASTRA = "GPT-6.3 Astra"
@@ -16,12 +18,25 @@ LEGACY_SOL = "GPT-6.2 Sol"
 SOL_ALIASES = ("sol", "gpt-6.2 sol", "gpt-6.2-sol", "6.2 sol", "6.2-sol")
 LEGACY_SOL_EFFORTS = ("low", "medium", "high", "xhigh", "max", "ultra")
 RECOMMENDED_EFFORTS = ("medium", "high", "xhigh")
-EFFORT_GUIDE = "默认 medium 已足够强；复杂跨模块任务升 high，极难问题才用 xhigh。"
-ASTRA_GUIDE = (
-    "主力全能执行与创作模型，强于工程编码、根因排查、跨文件重构、算法数学、网页/前端 UI、3D/SVG 与静态视觉设计及独立审查；"
-    "重度多镜头视频或复杂动态需提前锁定分镜节奏与转场。"
+EFFORT_GUIDE = tr(
+    "기본값인 medium으로 대부분의 작업을 처리할 수 있습니다. 여러 모듈이 얽힌 복잡한 작업에는 high, 특히 어려운 문제에는 xhigh를 사용하세요.",
+    "The default medium is sufficient for most tasks. Use high for complex cross-module tasks and xhigh for"
+    " especially difficult problems.",
 )
-PERSISTENT_GUIDE = "需要持续探索或长程实验时可选 Astra 的 persistent，并附明确停机条件。"
+ASTRA_GUIDE = (
+    tr(
+        "엔지니어링, 근본 원인 분석, 여러 파일의 리팩터링, 알고리즘과 수학, 웹 및 프런트엔드 UI, 3D/SVG와 정적 시각 디자인, 독립 검토에 강한 범용 실행·창작 모델입니다."
+        " 여러 장면의 영상이나 복잡한 모션 작업은 스토리보드의 호흡과 전환을 미리 정하세요.",
+        "A general-purpose execution and creative model for engineering, root-cause analysis, cross-file "
+        "refactoring, algorithms and math, web and frontend UI, 3D/SVG and static visual design, and "
+        "independent review. Set storyboard pacing and transitions in advance for multi-shot video or "
+        "complex motion.",
+    )
+)
+PERSISTENT_GUIDE = tr(
+    "지속적인 탐색이나 장기 실험에는 Astra의 persistent를 선택하고 명확한 종료 조건을 지정하세요.",
+    "For sustained exploration or long experiments, choose Astra's persistent effort and specify a clear stopping condition.",
+)
 
 MODEL_SPECS: Dict[str, Dict[str, Any]] = {
     ASTRA: {
@@ -29,15 +44,18 @@ MODEL_SPECS: Dict[str, Dict[str, Any]] = {
         "aliases": ("astra", "gpt-6.3 astra", "gpt-6.3-astra", "6.3 astra", "6.3-astra"),
         "efforts": ("low", "medium", "high", "xhigh", "max", "ultra", "persistent"),
         "recommended_efforts": RECOMMENDED_EFFORTS,
-        "context": "272K 标准 / 872K 上限",
-        "strengths": ASTRA_GUIDE + EFFORT_GUIDE + PERSISTENT_GUIDE,
+        "context": tr("표준 272K / 최대 872K", "272K standard / 872K maximum"),
+        "strengths": " ".join((ASTRA_GUIDE, EFFORT_GUIDE, PERSISTENT_GUIDE)),
     },
     "GPT-6.1 Terra": {
         "aliases": ("terra", "gpt-6.1 terra", "gpt-6.1-terra", "6.1 terra", "6.1-terra"),
         "efforts": ("low", "medium", "high", "xhigh", "max"),
         "recommended_efforts": RECOMMENDED_EFFORTS,
-        "context": "standard",
-        "strengths": "独立多角度交叉验证与对照备选（不支持 ultra）",
+        "context": tr("표준", "standard"),
+        "strengths": tr(
+            "여러 관점에서 독립적으로 교차 검증하거나 대안을 비교하기에 적합합니다(ultra 미지원).",
+            "Useful for independent cross-checks from multiple perspectives and comparing alternatives (ultra unavailable).",
+        ),
     },
 }
 
@@ -47,50 +65,83 @@ MAX_CONCURRENT_SUBAGENTS = 6
 
 ENVIRONMENT_SPECS: Dict[str, Dict[str, str]] = {
     "cloud_computer": {
-        "label": "云电脑",
+        "label": tr("클라우드 컴퓨터", "Cloud computer"),
         "desc": (
-            "默认运行面：Dot 专属 Debian 13 x86_64 云电脑（9 核 / ~9.7 GiB 内存 / ~18 GiB 盘，无 GPU，非长驻）；"
-            "预装 Python、Node/npm、Git、rg、GCC、make、FFmpeg、Chromium。终端出网受限，与本地 Mac / Windows 不自动同步，大文件请走 workspace_artifact。"
+            tr(
+                "기본 실행 환경은 Dot 전용 임시 Debian 13 x86_64 클라우드 컴퓨터입니다(9코어, 메모리 약 9.7 GiB, 디스크 약 18 GiB, GPU "
+                "없음). Python, Node/npm, Git, rg, GCC, make, FFmpeg, Chromium이 설치되어 있습니다. 터미널의 인터넷 접속은 제한되며 "
+                "로컬 Mac이나 Windows와 자동 동기화되지 않습니다. 큰 파일은 workspace_artifact로 전달하세요.",
+                "The default environment is Dot's dedicated ephemeral Debian 13 x86_64 cloud computer (9 "
+                "cores, about 9.7 GiB RAM, about 18 GiB disk, no GPU). Python, Node/npm, Git, rg, GCC, "
+                "make, FFmpeg, and Chromium come installed. Terminal internet access is limited and files "
+                "do not automatically sync with local Mac or Windows. Use workspace_artifact for large "
+                "files.",
+            )
         ),
-        "dot_phrase": "专属云电脑（Debian 13）",
+        "dot_phrase": tr("전용 클라우드 컴퓨터(Debian 13)", "Dedicated cloud computer (Debian 13)"),
     },
     "local_mac": {
-        "label": "本地 Mac",
+        "label": tr("로컬 Mac", "Local Mac"),
         "desc": (
-            "直接操作在线且已授权的本地 Mac：可读写指定目录、运行终端与测试（多路并行请分配独立 workdir，纯审查设 read_only）；"
-            "涉及登录、系统权限弹窗、发邮件或付款等敏感动作仍需人工确认。"
+            tr(
+                "온라인 상태의 승인된 로컬 Mac에서 지정한 디렉터리를 읽고 쓰거나 터미널과 테스트를 실행합니다. 병렬 작업에는 별도의 workdir을 지정하고 파일 변경 없는 "
+                "검토에는 read_only를 설정하세요. 로그인, 시스템 권한 요청, 메일 발송 및 결제는 사용자 확인이 필요합니다.",
+                "Use the authorized, online local Mac to read and write specified directories and run "
+                "terminal commands and tests. Assign separate workdir values to parallel tasks and set "
+                "read_only for reviews. Sign-ins, system permission prompts, sending email, and payments "
+                "require human confirmation.",
+            )
         ),
-        "dot_phrase": "已授权的本地 Mac",
+        "dot_phrase": tr("승인된 로컬 Mac", "Authorized local Mac"),
     },
     "local_linux": {
-        "label": "Native Linux",
-        "desc": "Use the authorized Linux host only. Do not substitute WSL or a cloud machine.",
-        "dot_phrase": "Native Linux (local_linux). Stop and ask if the host is unavailable.",
+        "label": tr("네이티브 Linux", "Native Linux"),
+        "desc": tr(
+            "승인된 Linux 호스트만 사용하세요. WSL이나 클라우드 컴퓨터로 대체하지 마세요.",
+            "Use the authorized Linux host only. Do not substitute WSL or a cloud machine.",
+        ),
+        "dot_phrase": tr(
+            "네이티브 Linux(local_linux). 호스트를 사용할 수 없으면 중단하고 문의하세요.",
+            "Native Linux (local_linux). Stop and ask if the host is unavailable.",
+        ),
     },
     "local_windows": {
-        "label": "本地 Windows",
-        "desc": "操作在线且已授权的本地 Windows，支持指定 workdir 和 read_only。无法访问时请报告，不改用 Mac 或云电脑。",
-        "dot_phrase": "已授权的本地 Windows（local_windows）",
+        "label": tr("로컬 Windows", "Local Windows"),
+        "desc": tr(
+            "온라인 상태의 승인된 로컬 Windows를 사용합니다. workdir과 read_only를 지정할 수 있습니다. 접속할 수 없으면 보고하고 Mac이나 클라우드 컴퓨터로 대체하지 마세요.",
+            "Use the authorized, online local Windows machine with optional workdir and read_only. Report "
+            "unavailable access and do not substitute a Mac or cloud computer.",
+        ),
+        "dot_phrase": tr("승인된 로컬 Windows(local_windows)", "Authorized local Windows (local_windows)"),
     },
     "web_browser": {
-        "label": "联网浏览",
-        "desc": "使用云端公网浏览器检索最新文档、查证公开网页资料（需登录的页面可交由用户接管）。",
-        "dot_phrase": "云端联网浏览器",
+        "label": tr("웹 검색", "Web browsing"),
+        "desc": tr(
+            "클라우드 브라우저에서 최신 문서를 찾고 공개 웹 자료를 확인합니다. 로그인이 필요한 페이지는 사용자에게 넘길 수 있습니다.",
+            "Use the cloud browser to find current documentation and verify public web sources. Hand over pages requiring sign-in to the user.",
+        ),
+        "dot_phrase": tr("클라우드 웹 브라우저", "Cloud web browser"),
     },
     "computer_and_web": {
-        "label": "云电脑+联网",
-        "desc": "结合云端公网浏览器查资料与 Debian 云电脑执行脚本/代码验证。",
-        "dot_phrase": "云端浏览器与专属云电脑结合",
+        "label": tr("클라우드 컴퓨터와 웹", "Cloud computer and web"),
+        "desc": tr(
+            "클라우드 브라우저로 자료를 찾고 Debian 클라우드 컴퓨터에서 스크립트와 코드를 검증합니다.",
+            "Research with the cloud browser and verify scripts or code on the Debian cloud computer.",
+        ),
+        "dot_phrase": tr("클라우드 브라우저와 전용 클라우드 컴퓨터", "Cloud browser and dedicated cloud computer"),
     },
     "reasoning": {
-        "label": "纯推理",
-        "desc": "不开电脑也不联网，纯深度思考、架构审阅、数学推导或方案对比。",
-        "dot_phrase": "纯思考分析（无需开电脑或联网）",
+        "label": tr("추론", "Reasoning"),
+        "desc": tr(
+            "컴퓨터나 인터넷 없이 심층 추론, 아키텍처 검토, 수학적 유도 또는 대안 비교를 수행합니다.",
+            "Use deep reasoning, architecture review, mathematical derivation, or option comparison without a computer or internet access.",
+        ),
+        "dot_phrase": tr("추론과 분석(컴퓨터나 인터넷 사용 없음)", "Reasoning and analysis without a computer or internet access"),
     },
     "auto": {
-        "label": "自动",
-        "desc": "由执行端按任务需要自行选择合适的运行面。",
-        "dot_phrase": "按任务需要自动选择运行面",
+        "label": tr("자동", "Automatic"),
+        "desc": tr("실행자가 작업에 맞는 실행 환경을 선택합니다.", "The executor chooses a suitable environment for the task."),
+        "dot_phrase": tr("작업에 맞춰 실행 환경 자동 선택", "Choose an environment automatically for the task"),
     },
 }
 
@@ -109,44 +160,86 @@ KNOWN_PLUGINS = (
 # ---------------- Role-Scoped Initialize Instructions ----------------
 
 BATCH_GUIDE = (
-    f"将 2–{MAX_CONCURRENT_SUBAGENTS} 路独立任务放进同一个 spawn_subagents 批次，不拆成多次单路派发。"
-    "单个目标需要原生子代理时，可同批安排独立复核或查证。仅轻量单步任务可用 execution_mode='direct' 交给 Dot 直接处理。"
+    tr(
+        f"독립 작업 2~{MAX_CONCURRENT_SUBAGENTS}개를 하나의 spawn_subagents 배치로 보내세요. 한 목표에 네이티브 하위 에이전트가 필요한 경우 같은 배치에 독립 검토나 검증을 포함할 수 있습니다. 간단한 단일 단계 작업에는 execution_mode='direct'를 사용해 Dot에 바로 맡길 수 있습니다.",
+        f"Group 2–{MAX_CONCURRENT_SUBAGENTS} independent tasks in one spawn_subagents batch. If a single goal calls for a native subagent, include an independent review or verification in that batch. Use execution_mode='direct' only for simple, single-step tasks handled by Dot.",
+    )
 )
 TASK_GUIDE = (
-    "每路一个可独立验收的目标，显式挂钩用户最终目标与项目规范；写清背景、硬约束、文件边界、单一决定性检查与停机条件，"
-    "要求同一路径试两次无新证据就换策略，不过度深挖细枝末节或重复验证。开放探索不给诱导示例，不对执行施压“简短”。"
+    tr(
+        "각 작업에 독립적으로 검수 가능한 목표를 하나 부여하고 사용자의 최종 목표와 프로젝트 규칙에 연결하세요. 배경, 필수 제약, 파일 범위, 결정적인 검증 하나, 종료 조건을 "
+        "명시하세요. 같은 방법을 두 번 시도해도 새 증거가 없으면 접근법을 바꾸고 지엽적인 조사나 반복 검증은 피하세요. 개방형 탐색에는 답을 유도하는 예시나 분량 제한을 두지 "
+        "마세요.",
+        "Give each task one independently verifiable goal tied to the user's final goal and project rules. "
+        "Specify context, constraints, file boundaries, one decisive check, and a stopping condition. "
+        "Change strategies after two tries on the same path yield no new evidence. Avoid chasing minor "
+        "details or repeating checks. Avoid leading examples or pressure to be brief on open-ended work.",
+    )
 )
 
-ORCHESTRATOR_INSTRUCTIONS = f"""你是主控调用方，负责任务拆解、判断取舍与最终验收。通过 Dot 通道派发时仅使用免费原生子代理，不使用付费 Codex 或 Work。
+ORCHESTRATOR_INSTRUCTIONS = tr(
+    f"""당신은 오케스트레이터입니다. 작업 분해, 선택, 최종 검수를 담당합니다. Dot 채널에서는 무료 네이티브 하위 에이전트만 사용하고 유료 Codex나 Work는 호출하지 마세요.
 
-## 模型规格与派活要点
+## 모델과 작업 배정
 
-- {ASTRA}（272K 标准 / 872K 上限）是{ASTRA_GUIDE}GPT-6.1 Terra 可作独立对照验证。
-- {EFFORT_GUIDE}{PERSISTENT_GUIDE}
+- {ASTRA}(표준 272K / 최대 872K). {ASTRA_GUIDE} GPT-6.1 Terra는 독립 교차 검증에 사용할 수 있습니다.
+- {EFFORT_GUIDE} {PERSISTENT_GUIDE}
 - {BATCH_GUIDE}
-- 每路指定 role、model、effort、environment 和完整 prompt。{TASK_GUIDE}
-- 工程任务要求先复用已有组件/接口、直接原地修改；修 Bug 需核查相邻真实用户流程。改现有页面 UI 保留原设计体系；独立审查开新会话且不改文件，提供原始标准、产物与证据，要求给出具体反例。
+- 각 작업에 role, model, effort, environment와 전체 prompt를 지정하세요. {TASK_GUIDE}
+- 엔지니어링 작업에는 기존 구성 요소와 인터페이스를 우선 재사용하고 기존 위치에서 수정하세요. 버그를 고칠 때는 인접한 실제 사용자 흐름도 확인하세요. 기존 UI를 수정할 때는 디자인 체계를 유지하세요. 독립 검토는 파일을 변경하지 않는 새 세션에서 원래 기준, 결과물, 증거를 제공하고 구체적인 반례를 요청하세요.
 
-## 环境与输入
+## 환경과 입력
 
-- 默认 cloud_computer 为临时 Debian 13 云电脑，9 核、约 9.7 GiB 内存、18 GiB 磁盘，无 GPU，终端出网受限。
-- local_mac（Mac）和 local_windows（Windows）只操作已授权的本地目录。并行写入分配独立 workdir，关键状态原子更新，只停止自己启动的进程。
-- web_browser 用于检索，computer_and_web 用于联网加云电脑验证，reasoning 用于纯推理。
-- 本地、云电脑和 ChatGPT Library 不自动同步。跨端输入用 workspace_artifact 传递并附 artifact_ids，先移除敏感信息。
+- 기본 cloud_computer는 임시 Debian 13 클라우드 컴퓨터입니다. 9코어, 메모리 약 9.7 GiB, 디스크 18 GiB, GPU 없음, 터미널 인터넷 접속 제한이 적용됩니다.
+- local_mac(Mac)과 local_windows(Windows)에서는 승인된 로컬 디렉터리만 사용하세요. 병렬 쓰기에는 별도의 workdir을 지정하고 핵심 상태는 원자적으로 갱신하세요. 자신이 시작한 프로세스만 종료하세요.
+- web_browser는 검색, computer_and_web은 검색과 클라우드 컴퓨터 검증, reasoning은 추론에 사용하세요.
+- 로컬, 클라우드 컴퓨터, ChatGPT Library는 자동 동기화되지 않습니다. 민감 정보를 제거한 뒤 workspace_artifact로 전달하고 artifact_ids를 첨부하세요.
 
-## 回收与验收
+## 결과 수집과 검수
 
-- 用 wait_subagents 的 any 模式接收更新。用 steer_subagent 答复提问或纠偏。补做已结束的任务时，用 resume_from 指定原 agent_id，在 prompt 中说明缺口。
-- 核对 spec_check、实际产物和验证结果。剥去形式包装，核验是否真正推进用户最终目标（不能只看局部测试全绿）；视觉任务查看渲染或回放并试用交互，说明仍未完成或未验证的部分。"""
+- wait_subagents의 any 모드로 업데이트를 받으세요. steer_subagent로 질문에 답하거나 지시를 보완하세요. 종료된 작업을 이어갈 때는 resume_from에 원래 agent_id를 지정하고 prompt에 보완할 점을 설명하세요.
+- spec_check, 실제 결과물, 검증 결과를 확인하고 사용자의 최종 목표가 실제로 진전됐는지 검수하세요. 시각 작업은 렌더링이나 재생을 확인하고 상호작용을 직접 시험하세요. 미완료 또는 미검증 항목을 밝혀 주세요.""",
+    f"""You are the orchestrator. Break down tasks, make decisions, and verify the final result. Dispatch through Dot using only free native subagents. Do not invoke paid Codex or Work.
 
-DOT_INSTRUCTIONS = """你是 Dot 执行端。收到 task.dispatched 后先读执行方式。批次正文被截断时用 get_pending_runs 补齐任务和控制指令，普通对话用 get_pending_tasks。重连后先核对状态，避免重复启动。
+## Models and assignment
 
-- subagent 模式按每路指定的模型、思考强度和环境启动免费原生子代理，原样传递各自的完整提示词和输入。direct 模式由你直接完成，不启动子代理。两种模式都不调用付费 Codex 或 Work。
-- 有 agent_id 的任务开始时用 agent_start 报告实际配置。无法满足指定配置时用 agent_ask 告知主控，不自行换模型或降档。
-- local_windows 使用已授权的本地 Windows，实际环境回报 local_windows；无法访问时用 agent_ask，不改用 Mac 或云电脑。
-- 关键发现可用 agent_progress 上报。需要主控决定时用 agent_ask，及时处理 pending_control 中的答复、补充或取消指令，处理后回传 ack_control_ids。
-- 每路结束即用 agent_complete 提交实际配置、真实状态和完整原文。文件用 workspace_artifact 传递。无需等待其他任务或另发合并回复。
-- 只有 thread_id 的普通对话用 dot_reply 回复，必要时用 dot_status_update 报告进度。"""
+- {ASTRA} (272K standard / 872K maximum). {ASTRA_GUIDE} Use GPT-6.1 Terra for independent cross-checks.
+- {EFFORT_GUIDE} {PERSISTENT_GUIDE}
+- {BATCH_GUIDE}
+- Set role, model, effort, environment, and the full prompt for each task. {TASK_GUIDE}
+- For engineering work, reuse existing components and interfaces and edit in place. Check adjacent real user flows when fixing bugs. Preserve the design system when editing existing UI. For independent review, open a new session with no file changes, supply the original criteria, outputs, and evidence, and ask for specific counterexamples.
+
+## Environments and inputs
+
+- The default cloud_computer is an ephemeral Debian 13 VM with 9 cores, about 9.7 GiB RAM, 18 GiB disk, no GPU, and limited terminal internet access.
+- Use only authorized local folders on local_mac (Mac) and local_windows (Windows). Give parallel writers separate workdir values, update critical state atomically, and stop only processes you started.
+- Use web_browser for research, computer_and_web for research and cloud verification, and reasoning for reasoning alone.
+- Local machines, the cloud computer, and ChatGPT Library do not sync automatically. Remove sensitive information before transferring inputs with workspace_artifact and passing artifact_ids.
+
+## Collection and verification
+
+- Receive updates with wait_subagents in any mode. Use steer_subagent to answer questions or steer work. To continue a finished task, specify its original agent_id in resume_from and explain the gap in the prompt.
+- Check spec_check, the actual outputs, and verification results. Check that the work advances the user's final goal beyond isolated passing tests. Inspect renders or playback and try the interactions for visual work. Identify unfinished or unverified items.""",
+)
+
+DOT_INSTRUCTIONS = tr(
+    """당신은 Dot 실행자입니다. task.dispatched를 받으면 실행 방식을 먼저 확인하세요. 배치 본문이 잘렸다면 get_pending_runs로 작업과 제어 지시를 가져오세요. 일반 대화에는 get_pending_tasks를 사용하세요. 재연결 후에는 중복 실행을 피하도록 먼저 상태를 확인하세요.
+
+- subagent 모드에서는 지정된 모델, 추론 강도, 환경으로 무료 네이티브 하위 에이전트를 시작하고 각 작업의 전체 프롬프트와 입력을 그대로 전달하세요. direct 모드에서는 Dot이 직접 실행합니다. 두 모드 모두 유료 Codex나 Work를 호출하지 마세요.
+- agent_id가 있는 작업이 시작되면 agent_start로 실제 구성을 보고하세요. 지정된 구성을 사용할 수 없다면 임의로 모델이나 강도를 바꾸지 말고 agent_ask로 오케스트레이터에 알리세요.
+- local_windows의 경우 승인된 로컬 Windows를 사용하고 실제 환경을 local_windows로 보고하세요. 접근할 수 없다면 agent_ask를 사용하고 Mac이나 클라우드 컴퓨터로 대체하지 마세요.
+- 주요 발견은 agent_progress로 보고하세요. 오케스트레이터의 결정이 필요하면 agent_ask를 사용하고 pending_control의 답변, 추가 지시, 취소를 제때 처리하세요. 처리 후 ack_control_ids를 반환하세요.
+- 작업이 끝나면 agent_complete로 실제 구성, 상태, 전체 출력을 제출하세요. 파일은 workspace_artifact로 전달하세요. 다른 작업을 기다리거나 결과를 묶어 다시 보낼 필요는 없습니다.
+- thread_id만 있는 일반 대화에는 dot_reply로 답하고 필요하면 dot_status_update로 진행 상황을 알려 주세요.""",
+    """You are the Dot worker. Check the execution mode when task.dispatched arrives. If the batch body is truncated, fetch tasks and controls with get_pending_runs. For ordinary conversations, use get_pending_tasks. After reconnecting, check the current state to avoid duplicate starts.
+
+- In subagent mode, start free native subagents with the requested model, effort, and environment. Forward each full prompt and its inputs verbatim. In direct mode, Dot completes the task directly. Do not invoke paid Codex or Work in either mode.
+- At the start of any task with an agent_id, report the actual configuration with agent_start. If the requested configuration is unavailable, notify the orchestrator with agent_ask instead of switching models or reducing effort.
+- For local_windows, use the authorized local Windows machine and report local_windows as the actual environment. If unavailable, use agent_ask and do not substitute a Mac or cloud computer.
+- Report important findings with agent_progress. Use agent_ask for orchestrator decisions. Handle answers, steering, and cancellation in pending_control promptly and return ack_control_ids after processing.
+- As each task ends, submit the actual configuration, status, and complete verbatim output with agent_complete. Transfer files with workspace_artifact. No need to wait for other tasks or send a combined reply.
+- Reply to ordinary conversations that have only a thread_id with dot_reply. Use dot_status_update for progress as needed.""",
+)
 
 
 # ---------------- Helper Normalization & Validation ----------------
@@ -183,16 +276,30 @@ def normalize_env(raw: str) -> str:
         "cloud": "cloud_computer",
         "computer": "cloud_computer",
         "debian": "cloud_computer",
+        "cloud computer": "cloud_computer",
+        "클라우드 컴퓨터": "cloud_computer",
         "native_linux": "local_linux",
         "local_ubuntu": "local_linux",
+        "native linux": "local_linux",
+        "네이티브 linux": "local_linux",
         "mac": "local_mac",
         "local": "local_mac",
+        "local mac": "local_mac",
+        "로컬 mac": "local_mac",
+        "로컬 windows": "local_windows",
         "browser": "web_browser",
         "web": "web_browser",
+        "web browsing": "web_browser",
+        "웹 검색": "web_browser",
         "both": "computer_and_web",
         "hybrid": "computer_and_web",
+        "cloud computer and web": "computer_and_web",
+        "클라우드 컴퓨터와 웹": "computer_and_web",
         "think": "reasoning",
         "none": "reasoning",
+        "추론": "reasoning",
+        "automatic": "auto",
+        "자동": "auto",
     }
     if low in alias:
         return alias[low]
@@ -226,49 +333,64 @@ def validate_and_lint_agents(
     Returns (normalized_agents, warnings, fatal_error_msg).
     """
     if not isinstance(agents_raw, list) or not agents_raw:
-        return [], [], "agents 必须是非空数组（subagent 模式需 2–6 路，direct 模式为 1 路）。"
+        return [], [], tr(
+            "agents는 비어 있지 않은 배열이어야 합니다(subagent 모드는 2~6개, direct 모드는 1개).",
+            "agents must be a nonempty array (2–6 in subagent mode, 1 in direct mode).",
+        )
     if execution_mode == "subagent" and len(agents_raw) < 2:
         return [], [], BATCH_GUIDE
     if len(agents_raw) > MAX_CONCURRENT_SUBAGENTS:
-        return [], [], f"单次最多同时派发 {MAX_CONCURRENT_SUBAGENTS} 路原生子代理，当前传入了 {len(agents_raw)} 路，请拆分批次。"
+        return [], [], tr(
+            f"네이티브 하위 에이전트는 한 번에 최대 {MAX_CONCURRENT_SUBAGENTS}개까지 보낼 수 있습니다. 요청한 {len(agents_raw)}개를 여러 배치로 나누세요.",
+            f"Up to {MAX_CONCURRENT_SUBAGENTS} native subagents can be dispatched at once. Split the {len(agents_raw)} requested tasks into batches.",
+        )
 
     normalized: List[Dict[str, Any]] = []
     warnings: List[str] = []
 
     for idx, item in enumerate(agents_raw, 1):
         if not isinstance(item, dict):
-            return [], [], f"agents[{idx - 1}] 必须是对象。"
+            return [], [], tr(f"agents[{idx - 1}]는 객체여야 합니다.", f"agents[{idx - 1}] must be an object.")
 
         role = str(item.get("role") or f"agent-{idx}").strip()[:64] or f"agent-{idx}"
         prompt = item.get("prompt")
         if not isinstance(prompt, str) or not prompt.strip():
-            return [], [], f"agents[{idx - 1}]（{role}）缺少 prompt。"
+            return [], [], tr(f"agents[{idx - 1}]({role})에 prompt가 없습니다.", f"agents[{idx - 1}] ({role}) is missing a prompt.")
 
         direct = execution_mode == "direct"
         model = normalize_model(str(item.get("model") or (ASTRA if direct else "")))
         effort = normalize_effort(str(item.get("effort") or ("medium" if direct else "")))
         if model == LEGACY_ASTRA:
-            warnings.append(f"[{role}] {LEGACY_ASTRA} 已升级，本次按 {ASTRA} 派发。")
+            warnings.append(tr(
+                f"[{role}] {LEGACY_ASTRA}이 업데이트되어 이번 작업은 {ASTRA}로 보냅니다.",
+                f"[{role}] {LEGACY_ASTRA} has been upgraded. This task will use {ASTRA}.",
+            ))
             model = ASTRA
         if not direct:
             # Preserve explicit requests from older clients without recommending Sol to new ones.
             if model != LEGACY_SOL and model not in MODEL_SPECS:
                 return [], [], (
-                    f"agents[{idx - 1}]（{role}）的 model '{item.get('model')}' 无效，"
-                    f"可选：{', '.join(ALL_MODELS)}。"
+                    tr(
+                        f"agents[{idx - 1}]({role})의 model '{item.get('model')}'이 유효하지 않습니다. 선택 가능: {', '.join(ALL_MODELS)}.",
+                        f"agents[{idx - 1}] ({role}) has an invalid model '{item.get('model')}'. Available: {', '.join(ALL_MODELS)}.",
+                    )
                 )
             allowed_efforts = LEGACY_SOL_EFFORTS if model == LEGACY_SOL else MODEL_SPECS[model]["efforts"]
             if effort not in allowed_efforts:
                 return [], [], (
-                    f"agents[{idx - 1}]（{role}）的 effort '{item.get('effort')}' 不适用于 {model}，"
-                    f"可选：{', '.join(allowed_efforts)}。"
+                    tr(
+                        f"agents[{idx - 1}]({role})의 effort '{item.get('effort')}'은 {model}에서 사용할 수 없습니다. 선택 가능: {', '.join(allowed_efforts)}.",
+                        f"agents[{idx - 1}] ({role}) cannot use effort '{item.get('effort')}' with {model}. Available: {', '.join(allowed_efforts)}.",
+                    )
                 )
 
         env = normalize_env(str(item.get("environment") or "cloud_computer"))
         if env not in ENVIRONMENT_SPECS:
             return [], [], (
-                f"agents[{idx - 1}]（{role}）的 environment '{item.get('environment')}' 无效，"
-                f"可选：{', '.join(ALL_ENVIRONMENTS)}。"
+                tr(
+                    f"agents[{idx - 1}]({role})의 environment '{item.get('environment')}'이 유효하지 않습니다. 선택 가능: {', '.join(ALL_ENVIRONMENTS)}.",
+                    f"agents[{idx - 1}] ({role}) has an invalid environment '{item.get('environment')}'. Available: {', '.join(ALL_ENVIRONMENTS)}.",
+                )
             )
 
         workdir = str(item.get("workdir") or "").strip()
@@ -278,24 +400,42 @@ def validate_and_lint_agents(
 
         plugins_in = item.get("plugins") or []
         if not isinstance(plugins_in, list):
-            return [], [], f"agents[{idx - 1}]（{role}）的 plugins 必须是字符串数组。"
+            return [], [], tr(
+                f"agents[{idx - 1}]({role})의 plugins는 문자열 배열이어야 합니다.",
+                f"agents[{idx - 1}] ({role}) requires plugins to be an array of strings.",
+            )
         plugins = [str(p).strip().lower() for p in plugins_in if str(p).strip()]
 
         arts_in = item.get("artifact_ids") or []
         if not isinstance(arts_in, list):
-            return [], [], f"agents[{idx - 1}]（{role}）的 artifact_ids 必须是字符串数组。"
+            return [], [], tr(
+                f"agents[{idx - 1}]({role})의 artifact_ids는 문자열 배열이어야 합니다.",
+                f"agents[{idx - 1}] ({role}) requires artifact_ids to be an array of strings.",
+            )
         artifact_ids = [str(a).strip() for a in arts_in if str(a).strip()]
 
         low_prompt = prompt.lower()
         if env == "cloud_computer":
             if re.search(r"\b(git clone https?://|pip install |npm install |apt-get install )\b", low_prompt):
-                warnings.append(f"[{role}] 云电脑终端出网受限，prompt 中的外网拉取/安装命令可能失败，建议改走 artifact 或 computer_and_web。")
-            if re.search(r"\b(cuda|nvidia|torch\.cuda|gpu 加速)\b", low_prompt):
-                warnings.append(f"[{role}] 云电脑无 GPU，prompt 中提及 CUDA/GPU 可能无法执行。")
+                warnings.append(tr(
+                    f"[{role}] 클라우드 터미널의 인터넷 접속이 제한되어 prompt의 외부 다운로드나 설치가 실패할 수 있습니다. artifact 또는 computer_and_web을 사용하세요.",
+                    f"[{role}] Downloads or installs in the prompt may fail because cloud terminal internet access is limited. Use an artifact or computer_and_web.",
+                ))
+            if re.search(r"\b(cuda|nvidia|torch\.cuda|gpu (?:加速|가속|acceleration))\b", low_prompt):
+                warnings.append(tr(
+                    f"[{role}] 클라우드 컴퓨터에는 GPU가 없어 prompt에 나온 CUDA/GPU 기능을 실행하지 못할 수 있습니다.",
+                    f"[{role}] The cloud computer has no GPU, so CUDA/GPU functionality in the prompt may be unavailable.",
+                ))
         if workdir and env not in LOCAL_ENVIRONMENTS:
-            warnings.append(f"[{role}] 指定了 workdir='{workdir}'，但当前环境为 '{env}'（workdir 仅在 local_mac / local_windows / local_linux 下生效）。")
+            warnings.append(tr(
+                f"[{role}] workdir='{workdir}'을 지정했지만 현재 환경은 '{env}'입니다. workdir은 local_mac, local_windows, local_linux에서만 적용됩니다.",
+                f"[{role}] workdir='{workdir}' was set for '{env}'. workdir applies only to local_mac, local_windows, and local_linux.",
+            ))
         if any(tag in prompt for tag in ("[CMD]", "[PROMPT_START]", "CODEX_THREAD_ID")):
-            warnings.append(f"[{role}] prompt 包含僵硬协议标签或内部标识，建议改为自然语言。")
+            warnings.append(tr(
+                f"[{role}] prompt에 프로토콜 태그나 내부 식별자가 포함되어 있습니다. 자연어로 작성하세요.",
+                f"[{role}] The prompt contains rigid protocol tags or internal identifiers. Use natural language.",
+            ))
 
         normalized.append(
             {
@@ -329,19 +469,19 @@ def compare_spec(
     if execution_mode == "direct":
         return "matched", ""
     if not act_model and not act_effort:
-        return "unknown", "尚未报备实际模型与思考强度"
+        return "unknown", tr("실제 모델과 추론 강도가 아직 보고되지 않았습니다", "The actual model and effort have not been reported")
 
     norm_act_m = normalize_model(act_model) if act_model else ""
     norm_act_e = normalize_effort(act_effort) if act_effort else ""
     diffs: List[str] = []
     if req_model and norm_act_m and norm_act_m.lower() != req_model.lower():
-        diffs.append(f"要求 {req_model}，实际 {act_model}")
+        diffs.append(tr(f"요청 모델 {req_model}, 실제 모델 {act_model}", f"Requested model {req_model}, actual model {act_model}"))
     if req_effort and norm_act_e and norm_act_e != normalize_effort(req_effort):
-        diffs.append(f"强度要求 {req_effort}，实际 {act_effort}")
+        diffs.append(tr(f"요청 강도 {req_effort}, 실제 강도 {act_effort}", f"Requested effort {req_effort}, actual effort {act_effort}"))
     if not diffs and (not norm_act_m or not norm_act_e):
-        return "unknown", "实际模型或思考强度报备不完整"
+        return "unknown", tr("실제 모델 또는 추론 강도 보고가 누락되었습니다", "The actual model or effort report is incomplete")
     if diffs:
-        return "mismatch", "；".join(diffs)
+        return "mismatch", ". ".join(diffs)
     return "matched", ""
 
 
@@ -359,58 +499,90 @@ def format_dot_dispatch_body(
 ) -> str:
     """Format a clean, natural-language task assignment for Dot."""
     lines: List[str] = [
-        f"任务：{run_title}",
-        f"批次 ID：{run_id}",
+        tr(f"작업: {run_title}", f"Task: {run_title}"),
+        tr(f"배치 ID: {run_id}", f"Batch ID: {run_id}"),
     ]
 
     direct = execution_mode == "direct"
     if direct:
-        lines.append("执行方式为 direct。请直接完成下方任务，不启动子代理，不调用付费 Codex 或 Work。")
+        lines.append(tr(
+            "실행 방식은 direct입니다. 아래 작업을 직접 완료하세요. 하위 에이전트나 유료 Codex, Work를 호출하지 마세요.",
+            "Execution mode is direct. Complete the task below directly. Do not start subagents or invoke paid Codex or Work.",
+        ))
     else:
         lines.append(
-            f"执行方式为 subagent。请并行启动以下 {len(subagents)} 路免费原生子代理，不调用付费 Codex 或 Work。"
-            "各路按指定的模型、思考强度和运行环境执行，原样传递对应提示词。"
+            tr(
+                f"실행 방식은 subagent입니다. 아래 {len(subagents)}개의 무료 네이티브 하위 에이전트를 병렬로 시작하세요. 유료 Codex나 Work는 호출하지 마세요. 각 작업에 지정된 모델, 추론 강도, 실행 환경을 사용하고 프롬프트를 그대로 전달하세요.",
+                f"Execution mode is subagent. Start the following {len(subagents)} free native subagents in parallel. Do not invoke paid Codex or Work. Use the assigned model, effort, and environment for each task and forward its prompt verbatim.",
+            )
         )
 
     lines.extend([
         "",
-        "按 agent_id 回传。开始时用 agent_start 报告实际模型、强度与环境。无法按指定配置执行时用 agent_ask 告知主控，不自行替换。",
-        "关键发现可用 agent_progress 上报。需要主控决定时用 agent_ask，及时处理 pending_control。文件用 workspace_artifact 传递。",
-        "结束时用 agent_complete 提交真实状态、实际配置和完整原文。" if direct
-        else "每路结束即用 agent_complete 提交真实状态、实际配置和完整原文，无需等待其他路。",
+        tr(
+            "agent_id별로 결과를 반환하세요. 시작할 때 agent_start로 실제 모델, 강도, 환경을 보고하세요. 지정된 구성을 사용할 수 없으면 임의로 바꾸지 말고 agent_ask로 오케스트레이터에 알리세요.",
+            "Report by agent_id. At the start, use agent_start to report the actual model, effort, and "
+            "environment. If the requested configuration is unavailable, notify the orchestrator with "
+            "agent_ask and do not substitute it.",
+        ),
+        tr(
+            "주요 발견은 agent_progress로 보고하세요. 결정이 필요하면 agent_ask를 사용하고 pending_control을 제때 처리하세요. 파일은 workspace_artifact로 전달하세요.",
+            "Report key findings with agent_progress. Use agent_ask for orchestrator decisions and handle "
+            "pending_control promptly. Transfer files with workspace_artifact.",
+        ),
+        tr(
+            "작업이 끝나면 agent_complete로 실제 상태와 구성, 전체 출력을 제출하세요.",
+            "When the task ends, use agent_complete to submit its actual status, configuration, and full verbatim output.",
+        ) if direct
+        else tr(
+            "각 작업이 끝나면 다른 작업을 기다리지 말고 agent_complete로 실제 상태와 구성, 전체 출력을 제출하세요.",
+            "As each task ends, submit its actual status, configuration, and full verbatim output with "
+            "agent_complete without waiting for other tasks.",
+        ),
     ])
 
     for ag in subagents:
         env_info = ENVIRONMENT_SPECS.get(ag["requested_env"], ENVIRONMENT_SPECS["cloud_computer"])
         lines.append("")
-        label = "直接任务" if direct else f"子代理 #{ag['slot_index']}"
-        lines.append(f"--- {label}：{ag['role']}（agent_id: {ag['id']}）---")
+        label = tr("직접 실행", "Direct task") if direct else tr(f"하위 에이전트 #{ag['slot_index']}", f"Subagent #{ag['slot_index']}")
+        lines.append(f"--- {label}: {ag['role']} (agent_id: {ag['id']}) ---")
         slug = MODEL_SPECS.get(ag["requested_model"], {}).get("slug")
-        suffix = f"（模型 ID：{slug}）" if slug else ""
-        lines.append(f"模型与强度：{ag['requested_model']} · {ag['requested_effort']}{suffix}")
+        suffix = tr(f" (모델 ID: {slug})", f" (model ID: {slug})") if slug else ""
+        lines.append(tr(
+            f"모델과 강도: {ag['requested_model']} · {ag['requested_effort']}{suffix}",
+            f"Model and effort: {ag['requested_model']} · {ag['requested_effort']}{suffix}",
+        ))
         env_desc = env_info["dot_phrase"]
         if ag["requested_env"] in LOCAL_ENVIRONMENTS and ag.get("workdir"):
-            env_desc += f"，工作目录：{ag['workdir']}"
+            env_desc += tr(f", 작업 디렉터리: {ag['workdir']}", f", working directory: {ag['workdir']}")
         if ag.get("read_only"):
-            env_desc += "（仅只读审查，不修改文件）"
-        lines.append(f"运行面：{env_desc}")
+            env_desc += tr(" (읽기 전용 검토, 파일 수정 금지)", " (read-only review, do not edit files)")
+        lines.append(tr(f"실행 환경: {env_desc}", f"Environment: {env_desc}"))
         if ag.get("plugins"):
-            lines.append(f"可按需调用的插件：{', '.join(ag['plugins'])}")
+            lines.append(tr(f"필요에 따라 사용할 플러그인: {', '.join(ag['plugins'])}", f"Plugins available as needed: {', '.join(ag['plugins'])}"))
         if ag.get("save_to_library"):
-            lines.append("归档要求：完成后顺手将定稿或大产物存一份到 ChatGPT Library（勿存密钥），并在结果中注明名称或链接。")
+            lines.append(tr(
+                "완료 후 최종본 또는 대용량 결과물을 ChatGPT Library에 보관하고 결과에 이름이나 링크를 적어 주세요. 비밀 키는 저장하지 마세요.",
+                "After finishing, save a copy of the final or large deliverable to ChatGPT Library and give"
+                " its name or link in the result. Do not store secrets.",
+            ))
         if ag.get("input_artifacts"):
             art_strs = []
             for aid in ag["input_artifacts"]:
                 am = artifact_meta.get(aid)
                 if am:
-                    art_strs.append(f"{aid}（{am['name']}，{am['size_bytes']} bytes）")
+                    size = tr(f"{am['size_bytes']}바이트", f"{am['size_bytes']} bytes")
+                    art_strs.append(f"{aid} ({am['name']}, {size})")
                 else:
                     art_strs.append(aid)
-            lines.append(f"附带输入文件（通过 workspace_artifact 读取）：{', '.join(art_strs)}")
+            lines.append(tr(
+                f"첨부 입력 파일(workspace_artifact로 읽기): {', '.join(art_strs)}",
+                f"Attached inputs (read with workspace_artifact): {', '.join(art_strs)}",
+            ))
         if ag.get("resume_from") and ag["resume_from"] in resume_contexts:
-            lines.append(f"上一轮结果背景（承接 {ag['resume_from']}）：")
+            lines.append(tr(f"이전 작업 결과({ag['resume_from']}에서 이어서 실행):", f"Previous result for continuation from {ag['resume_from']}:"))
             lines.append(resume_contexts[ag["resume_from"]])
-        lines.append("任务正文：" if direct else "完整提示词（请原样交给该子代理）：")
+        lines.append(tr("작업 본문:", "Task:") if direct else tr("전체 프롬프트(하위 에이전트에 그대로 전달):", "Full prompt (forward verbatim to this subagent):"))
         lines.append(ag["prompt"])
 
     return "\n".join(lines)
@@ -428,26 +600,39 @@ def format_dot_control_body(
     created_by: str,
     control_ids: Optional[List[str]] = None,
 ) -> str:
-    who = "用户" if created_by == "human" else "主控"
-    action_zh = {"steer": "补充指令", "answer": "答复提问", "cancel": "取消任务"}.get(action, action)
-    target = f"任务「{agent_role}」（{agent_id}）" if agent_id else "本批次全部运行中任务"
+    who = tr("사용자", "User") if created_by == "human" else tr("오케스트레이터", "Orchestrator")
+    action_label = {"steer": tr("추가 지시", "Steering instruction"), "answer": tr("질문에 대한 답변", "Answer to question"), "cancel": tr("작업 취소", "Cancellation")}.get(action, action)
+    target = tr(f"작업 '{agent_role}' ({agent_id})", f"Task '{agent_role}' ({agent_id})") if agent_id else tr("이 배치의 모든 실행 중인 작업", "All running tasks in this batch")
     lines = [
-        f"来自{who}的{action_zh}：",
-        f"批次：{run_title}（{run_id}）",
-        f"对象：{target}",
+        tr(f"{who}의 {action_label}:", f"{action_label} from {who}:"),
+        tr(f"배치: {run_title} ({run_id})", f"Batch: {run_title} ({run_id})"),
+        tr(f"대상: {target}", f"Target: {target}"),
     ]
     if action == "cancel":
-        lines.append("请停止指定任务的后续执行，不再启动新任务，并按对应 agent_id 调用 agent_complete 标记为 cancelled。")
+        lines.append(tr(
+            "지정된 작업의 후속 실행을 중단하고 새 작업을 시작하지 마세요. 해당 agent_id로 agent_complete를 호출해 상태를 cancelled로 표시하세요.",
+            "Stop work on the specified tasks and do not start new tasks. Call agent_complete for each "
+            "corresponding agent_id with status cancelled.",
+        ))
         if message:
-            lines.append(f"说明：{message}")
+            lines.append(tr(f"설명: {message}", f"Details: {message}"))
     else:
         lines.append("")
         lines.append(message)
         if artifact_ids:
-            lines.append(f"\n新增共享文件（通过 workspace_artifact 读取）：{', '.join(artifact_ids)}")
-        lines.append("\n请结合以上内容继续执行，完成后照常通过 agent_complete 提交完整原文。")
+            lines.append(tr(
+                f"\n새 공유 파일(workspace_artifact로 읽기): {', '.join(artifact_ids)}",
+                f"\nNew shared files (read with workspace_artifact): {', '.join(artifact_ids)}",
+            ))
+        lines.append(tr(
+            "\n위 내용을 반영해 실행을 계속하고, 완료 후 agent_complete로 전체 출력을 제출하세요.",
+            "\nContinue with the information above. When finished, submit the complete verbatim output with agent_complete.",
+        ))
     if control_ids:
-        lines.append(f"（处理后请在回调的 ack_control_ids 中带上：{', '.join(control_ids)}）")
+        lines.append(tr(
+            f" (처리 후 콜백의 ack_control_ids에 포함: {', '.join(control_ids)})",
+            f" (After processing, include these in ack_control_ids on the callback: {', '.join(control_ids)})",
+        ))
     return "\n".join(lines).strip()
 
 
@@ -458,69 +643,103 @@ ORCHESTRATOR_TOOLS: List[Dict[str, Any]] = [
         "name": "spawn_subagents",
         "title": "Spawn Dot Native Subagents",
         "description": (
-            "通过 Dot 派发任务，只用免费原生子代理，不使用付费 Codex 或 Work。"
-            + BATCH_GUIDE + " 大文件用 workspace_artifact 上传，再传入 artifact_ids。"
+            tr(
+                "Dot을 통해 무료 네이티브 하위 에이전트로 작업을 보냅니다. 유료 Codex나 Work는 호출하지 않습니다.",
+                "Dispatch tasks through Dot using free native subagents. Do not invoke paid Codex or Work.",
+            )
+            + BATCH_GUIDE + tr(
+                " 큰 파일은 workspace_artifact로 올리고 artifact_ids로 전달하세요.",
+                "Upload large files with workspace_artifact and pass their artifact_ids.",
+            )
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "run_title": {"type": "string", "description": "简明清晰的批次标题，将展示在实时对话侧栏"},
+                "run_title": {"type": "string", "description": tr("실시간 대화 사이드바에 표시할 간결한 배치 제목", "Short batch title shown in the live conversation sidebar")},
                 "agents": {
                     "type": "array",
                     "minItems": 1,
                     "maxItems": MAX_CONCURRENT_SUBAGENTS,
-                    "description": "任务清单：subagent 模式必须传入 2–6 个独立子代理任务（合并在同一批次派发）；direct 模式传入 1 项。",
+                    "description": tr(
+                        "작업 목록. subagent 모드에서는 독립 작업 2~6개를 같은 배치에 지정하고 direct 모드에서는 작업 하나를 지정하세요.",
+                        "Tasks. Supply 2–6 independent tasks in one batch for subagent mode, or one task for direct mode.",
+                    ),
                     "items": {
                         "type": "object",
                         "properties": {
-                            "role": {"type": "string", "description": "简洁的角色名称，如 根因排查 / 代码审阅 / 基准测试"},
+                            "role": {"type": "string", "description": tr(
+                                "근본 원인 분석, 코드 검토, 벤치마크 등 간결한 역할 이름",
+                                "Short role name such as root-cause analysis, code review, or benchmarking",
+                            )},
                             "model": {
                                 "type": "string",
                                 "enum": list(ALL_MODELS),
                                 "default": ASTRA,
-                                "description": f"{ASTRA}（272K 标准 / 872K 上限）是{ASTRA_GUIDE}GPT-6.1 Terra 可用于独立对照验证。",
+                                "description": tr(
+                                    f"{ASTRA}(표준 272K / 최대 872K). {ASTRA_GUIDE} GPT-6.1 Terra는 독립 교차 검증에 사용할 수 있습니다.",
+                                    f"{ASTRA} (272K standard / 872K maximum). {ASTRA_GUIDE} Use GPT-6.1 Terra for independent cross-checks.",
+                                ),
                             },
                             "effort": {
                                 "type": "string",
                                 "enum": list(ALL_EFFORTS),
                                 "default": "medium",
-                                "description": EFFORT_GUIDE + PERSISTENT_GUIDE + "Astra 还支持 ultra。",
+                                "description": EFFORT_GUIDE + PERSISTENT_GUIDE + tr(" Astra는 ultra도 지원합니다.", "Astra also supports ultra."),
                             },
                             "environment": {
                                 "type": "string",
                                 "enum": list(ALL_ENVIRONMENTS),
                                 "default": "cloud_computer",
                                 "description": (
-                                    "运行面：cloud_computer（默认 Debian 13 云电脑，9 核/9.7G/18G，无 GPU，终端出网受限）；"
-                                    "local_mac / local_windows / local_linux（已授权本地 Mac / Windows / Linux，配合 workdir/read_only）；"
-                                    "web_browser（公网浏览器）；computer_and_web（联网+云电脑）；"
-                                    "reasoning（纯深度思考，不开电脑不联网）；auto（自动）。"
+                                    tr(
+                                        "실행 환경은 cloud_computer(기본 Debian 13 클라우드 컴퓨터, 9코어, 메모리 9.7 GiB, 디스크 18 GiB, "
+                                        "GPU 없음, 터미널 인터넷 제한), local_mac / local_windows / local_linux(승인된 로컬 머신에서 "
+                                        "workdir과 read_only 사용 가능), web_browser(공개 웹 브라우저), computer_and_web(브라우저와 "
+                                        "클라우드 컴퓨터), reasoning(컴퓨터와 인터넷 없이 추론), auto(자동) 중 하나입니다.",
+                                        "Execution environments: cloud_computer (default Debian 13 VM, 9 cores, 9.7 "
+                                        "GiB RAM, 18 GiB disk, no GPU, limited terminal internet); local_mac / "
+                                        "local_windows / local_linux (authorized local machines supporting workdir "
+                                        "and read_only); web_browser (public web browser); computer_and_web (browser"
+                                        " and cloud VM); reasoning (no computer or internet); auto (automatic).",
+                                    )
                                 ),
                             },
-                            "workdir": {"type": "string", "description": "可选：仅 local_mac / local_windows / local_linux 生效，指定工作目录或并行隔离目录。"},
-                            "read_only": {"type": "boolean", "default": False, "description": "可选：声明仅只读审查，不修改文件。"},
+                            "workdir": {"type": "string", "description": tr(
+                                "선택 사항. local_mac, local_windows, local_linux의 작업 디렉터리입니다. 병렬 작업을 격리하는 데 사용할 수 있습니다.",
+                                "Optional working directory for local_mac, local_windows, or local_linux. Use to isolate parallel tasks.",
+                            )},
+                            "read_only": {"type": "boolean", "default": False, "description": tr("선택 사항. 파일을 변경하지 않는 읽기 전용 검토임을 표시합니다.", "Optional. Run a read-only review without editing files.")},
                             "plugins": {
                                 "type": "array",
                                 "items": {"type": "string"},
-                                "description": f"可选：按需启用的 Dot 插件（如 {', '.join(KNOWN_PLUGINS)}）。",
+                                "description": tr(
+                                    f"필요에 따라 활성화할 Dot 플러그인(예: {', '.join(KNOWN_PLUGINS)})",
+                                    f"Optional Dot plugins to enable as needed (e.g., {', '.join(KNOWN_PLUGINS)}).",
+                                ),
                             },
                             "artifact_ids": {
                                 "type": "array",
                                 "items": {"type": "string"},
-                                "description": "可选：传递给该子代理的共享文件 ID 列表。",
+                                "description": tr("하위 에이전트에 전달할 공유 파일 ID 목록(선택 사항)", "Optional list of shared file IDs to pass to the subagent."),
                             },
                             "save_to_library": {
                                 "type": "boolean",
                                 "default": False,
-                                "description": "可选：完成后顺手将定稿或大产物保存到 ChatGPT Library（100GB，勿存密钥）。",
+                                "description": tr(
+                                    "선택 사항. 완료 후 최종본이나 큰 결과물을 ChatGPT Library(100 GB)에 저장합니다. 비밀 키는 저장하지 마세요.",
+                                    "Optional. Save the final or large deliverable to ChatGPT Library (100 GB) when finished. Do not store secrets.",
+                                ),
                             },
                             "resume_from": {
                                 "type": "string",
-                                "description": "可选：承接某个已结束子代理的 agent_id 继续下一轮。",
+                                "description": tr(
+                                    "선택 사항. 종료된 하위 에이전트의 agent_id로 후속 작업을 이어갑니다.",
+                                    "Optional agent_id of a finished subagent to continue its work.",
+                                ),
                             },
                             "prompt": {
                                 "type": "string",
-                                "description": "原样传递的完整任务说明。" + TASK_GUIDE,
+                                "description": tr("그대로 전달할 전체 작업 설명입니다.", "Full task instructions to forward verbatim.") + TASK_GUIDE,
                             },
                         },
                         "required": ["role", "model", "effort", "prompt"],
@@ -530,13 +749,19 @@ ORCHESTRATOR_TOOLS: List[Dict[str, Any]] = [
                     "type": "string",
                     "enum": ["subagent", "direct"],
                     "default": "subagent",
-                    "description": "默认 subagent 在同一批次启动原生子代理。仅轻量单步任务可用 direct 由 Dot 直接完成。",
+                    "description": tr(
+                        "기본값인 subagent는 같은 배치에서 네이티브 하위 에이전트를 시작합니다. 단순한 한 단계 작업만 direct로 Dot이 직접 완료하도록 지정할 수 있습니다.",
+                        "The default subagent mode starts native subagents in one batch. Use direct for simple, single-step tasks handled by Dot.",
+                    ),
                 },
-                "channel": {"type": "string", "default": "default", "description": "可选通道名，默认 default"},
+                "channel": {"type": "string", "default": "default", "description": tr("선택 사항인 채널 이름. 기본값은 default입니다.", "Optional channel name. Defaults to default.")},
                 "wait_seconds": {
                     "type": "integer",
                     "default": 0,
-                    "description": "可选：派发后顺手等待的秒数（0–45）；0 表示立即返回 run_id 与 agent_ids。",
+                    "description": tr(
+                        "작업을 보낸 후 기다릴 시간(선택 사항, 0~45초). 0이면 run_id와 agent_ids를 바로 반환합니다.",
+                        "Optional wait after dispatch (0–45 seconds). At 0, return run_id and agent_ids immediately.",
+                    ),
                 },
             },
             "required": ["run_title", "agents"],
@@ -547,35 +772,49 @@ ORCHESTRATOR_TOOLS: List[Dict[str, Any]] = [
         "name": "wait_subagents",
         "title": "Wait or Poll Subagents",
         "description": (
-            "查询或阻塞等待指定批次/子代理的最新状态、配置核验（spec_check）、时间线更新、"
-            "阻塞提问（needs_input）及已完成子代理的完整原文与产出文件。"
+            tr(
+                "지정된 배치나 하위 에이전트의 최신 상태, 구성 검증(spec_check), 타임라인, 답변 대기 질문(needs_input), 완료된 작업의 전체 출력과 결과 파일을 조회하거나 기다립니다.",
+                "Query or wait for the latest run or subagent status, configuration check (spec_check), "
+                "timeline, blocking questions (needs_input), and full outputs and artifact files from "
+                "finished subagents.",
+            )
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "run_id": {"type": "string", "description": "批次 ID（与 agent_ids 至少提供一个）"},
+                "run_id": {"type": "string", "description": tr("배치 ID. run_id와 agent_ids 중 하나 이상을 지정하세요.", "Run ID. Supply at least one of run_id or agent_ids.")},
                 "agent_ids": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "可选：只关注指定的 agent_id 列表。",
+                    "description": tr("선택 사항. 지정한 agent_id 목록에 해당하는 작업만 확인합니다.", "Optional list of agent_id values to watch."),
                 },
                 "wait_mode": {
                     "type": "string",
                     "enum": ["poll", "any", "all"],
                     "default": "poll",
-                    "description": "poll 立即返回快照；any 任一子代理有更新/提问/完成即返回；all 等待全部结束或超时。",
+                    "description": tr(
+                        "poll은 즉시 현재 상태를 반환합니다. any는 하위 에이전트 하나라도 업데이트, 질문 또는 완료 이벤트가 생기면 반환합니다. all은 모두 종료되거나 시간이 초과될 때까지 기다립니다.",
+                        "poll returns an immediate snapshot. any returns on any update, question, or "
+                        "completion. all waits for every task to end or the timeout.",
+                    ),
                 },
                 "wait_seconds": {
                     "type": "integer",
                     "default": 0,
-                    "description": "wait_mode 为 any 或 all 时的最大等待秒数（0–45）。",
+                    "description": tr("wait_mode가 any 또는 all일 때의 최대 대기 시간(0~45초)", "Maximum wait for any or all mode (0–45 seconds)."),
                 },
                 "since_seq": {
                     "type": "integer",
                     "default": 0,
-                    "description": "可选：仅在出现大于 since_seq 的新事件时唤醒，配合 wait_mode='any' 实现增量等待。",
+                    "description": tr(
+                        "선택 사항. wait_mode='any'에서 since_seq보다 큰 새 이벤트가 생길 때 반환합니다.",
+                        "Optional. With wait_mode='any', return only when an event newer than since_seq arrives.",
+                    ),
                 },
-                "include_prompts": {"type": "boolean", "default": False, "description": "是否回显原始提示词，默认 false 以节省上下文。"},
+                "include_prompts": {"type": "boolean", "default": False, "description": tr(
+                    "원래 프롬프트 포함 여부. 컨텍스트를 절약하기 위해 기본값은 false입니다.",
+                    "Include the original prompts. Defaults to false to save context.",
+                )},
             },
         },
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True},
@@ -584,29 +823,48 @@ ORCHESTRATOR_TOOLS: List[Dict[str, Any]] = [
         "name": "steer_subagent",
         "title": "Steer, Answer or Cancel Subagent",
         "description": (
-            "中途干预运行中的子代理：回复 agent_ask 提问、发送纠偏/补充指令，或取消执行。"
-            "同时写入控制信箱（Dot 下次回调自动带回）并立即推送 Webhook。"
+            tr(
+                "실행 중인 하위 에이전트에 개입합니다. agent_ask 질문에 답하거나 추가 지시를 보내거나 작업을 취소합니다. 제어 메시지는 다음 Dot 콜백에 포함되며 웹훅으로도 즉시 전송됩니다.",
+                "Intervene in an active subagent: answer agent_ask, send steering or additional "
+                "instructions, or cancel execution. The control mailbox includes the message in the next "
+                "Dot callback, and a webhook is sent immediately.",
+            )
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "run_id": {"type": "string", "description": "所属批次 ID（传了 agent_id 时可省略）"},
-                "agent_id": {"type": "string", "description": "可选：指定单个子代理；留空则作用于该批次全部未结束子代理"},
+                "run_id": {"type": "string", "description": tr("배치 ID. agent_id를 지정하면 생략할 수 있습니다.", "Run ID. Optional if agent_id is provided.")},
+                "agent_id": {"type": "string", "description": tr(
+                    "선택 사항. 하위 에이전트 하나를 지정합니다. 비워 두면 이 배치에서 종료되지 않은 모든 하위 에이전트에 적용됩니다.",
+                    "Optional subagent ID. Omit to apply to all unfinished subagents in the run.",
+                )},
                 "action": {
                     "type": "string",
                     "enum": ["steer", "answer", "cancel"],
-                    "description": "steer 补充指令/纠偏；answer 回复提问；cancel 取消执行。",
+                    "description": tr(
+                        "steer로 추가 지시를 보내고, answer로 질문에 답하고, cancel로 실행을 취소합니다.",
+                        "steer sends additional instructions, answer responds to a question, and cancel cancels execution.",
+                    ),
                 },
-                "message": {"type": "string", "description": "具体的答复、补充说明或取消原因"},
+                "message": {"type": "string", "description": tr(
+                    "구체적인 답변, 추가 설명 또는 취소 사유",
+                    "Specific answer, further instruction, or reason for cancellation",
+                )},
                 "artifact_ids": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "可选：随本次指令新附带的共享文件 ID。",
+                    "description": tr(
+                        "이 지시에 새로 첨부하는 공유 파일 ID(선택 사항)",
+                        "Optional IDs of new shared files attached to this instruction.",
+                    ),
                 },
                 "force": {
                     "type": "boolean",
                     "default": False,
-                    "description": "可选：仅 action='cancel' 时生效；设为 true 立即强制标记为 cancelled 并释放并发槽位。",
+                    "description": tr(
+                        "선택 사항. action='cancel'일 때만 적용합니다. true이면 즉시 cancelled로 표시하고 동시 실행 슬롯을 해제합니다.",
+                        "Optional. Applies only to action='cancel'. If true, immediately mark the task cancelled and release its concurrency slot.",
+                    ),
                 },
             },
             "required": ["action"],
@@ -617,21 +875,37 @@ ORCHESTRATOR_TOOLS: List[Dict[str, Any]] = [
         "name": "workspace_artifact",
         "title": "Shared Workspace Artifact Store",
         "description": (
-            "跨端共享文件存储（独立落盘，避免撑爆 Webhook 或对话上下文）："
-            "支持写入代码、diff、日志或二进制（write），列出文件（list），以及按偏移切片读取（read）。"
+            tr(
+                "여러 환경에서 공유하는 파일 저장소입니다. 웹훅이나 대화에 큰 내용을 싣지 않도록 별도로 저장합니다. 코드, diff, 로그, 바이너리 쓰기(write), 파일 목록 조회(list), 오프셋부터 일부 읽기(read)를 지원합니다.",
+                "Shared file storage across environments. Files are stored separately to keep webhook and "
+                "conversation payloads small. Write code, diffs, logs, or binary files (write), list files "
+                "(list), or read a slice by offset (read).",
+            )
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["list", "read", "write"], "description": "操作类型"},
-                "run_id": {"type": "string", "description": "可选：关联的批次 ID（派单前上传可留空或传 'shared'）"},
-                "artifact_id": {"type": "string", "description": "action='read' 时必填"},
-                "name": {"type": "string", "description": "action='write' 时必填，如 repo.patch 或 spec.md"},
-                "content": {"type": "string", "description": "action='write' 时必填（utf-8 文本或 base64 字符串）"},
+                "action": {"type": "string", "enum": ["list", "read", "write"], "description": tr("작업 유형", "Operation")},
+                "run_id": {"type": "string", "description": tr(
+                    "선택 사항인 배치 ID. 작업을 보내기 전에 올릴 경우 생략하거나 'shared'를 지정하세요.",
+                    "Optional run ID. Leave blank or use 'shared' for uploads before dispatch.",
+                )},
+                "artifact_id": {"type": "string", "description": tr("action='read'일 때 필수", "Required for action='read'.")},
+                "name": {"type": "string", "description": tr(
+                    "action='write'일 때 필수 파일 이름(예: repo.patch 또는 spec.md)",
+                    "Required file name for action='write', e.g., repo.patch or spec.md.",
+                )},
+                "content": {"type": "string", "description": tr(
+                    "action='write'일 때 필수 내용(UTF-8 텍스트 또는 base64 문자열)",
+                    "Required content for action='write' (UTF-8 text or base64 string).",
+                )},
                 "encoding": {"type": "string", "enum": ["utf-8", "base64"], "default": "utf-8"},
                 "mime_type": {"type": "string", "default": "text/plain; charset=utf-8"},
-                "offset": {"type": "integer", "default": 0, "description": "action='read' 时的起始字符偏移"},
-                "limit": {"type": "integer", "default": 40000, "description": "action='read' 时的最大读取字符数（上限 120000）"},
+                "offset": {"type": "integer", "default": 0, "description": tr("action='read' 시 읽기를 시작할 문자 오프셋", "Starting character offset for action='read'.")},
+                "limit": {"type": "integer", "default": 40000, "description": tr(
+                    "action='read' 시 최대 읽기 문자 수(상한 120000)",
+                    "Maximum characters to read for action='read' (limit 120000).",
+                )},
             },
             "required": ["action"],
         },
@@ -640,13 +914,19 @@ ORCHESTRATOR_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "list_subagents",
         "title": "List Subagent Pool & Recent Runs",
-        "description": "查看当前 6 路并发槽位占用、近期任务批次列表、Dot 在线订阅状态及可选的模型/环境能力字典。",
+        "description": tr(
+            "동시 실행 슬롯 6개의 사용 현황, 최근 배치, Dot 온라인 구독 및 선택적으로 모델과 환경 사양을 확인합니다.",
+            "View usage of the six concurrency slots, recent runs, Dot online subscriptions, and optionally model and environment capabilities.",
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "limit": {"type": "integer", "default": 15, "description": "返回最近批次数量（1–50）"},
-                "status": {"type": "string", "default": "all", "description": "筛选：all / active / needs_input / completed"},
-                "include_runtime_specs": {"type": "boolean", "default": False, "description": "是否附上完整的模型与运行面规格"},
+                "limit": {"type": "integer", "default": 15, "description": tr("반환할 최근 배치 수(1~50)", "Number of recent runs to return (1–50).")},
+                "status": {"type": "string", "default": "all", "description": tr("필터: all / active / needs_input / completed", "Filter: all / active / needs_input / completed.")},
+                "include_runtime_specs": {"type": "boolean", "default": False, "description": tr(
+                    "전체 모델과 실행 환경 사양 포함 여부",
+                    "Include the full model and execution environment specifications.",
+                )},
             },
         },
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True},
@@ -656,7 +936,10 @@ ORCHESTRATOR_TOOLS: List[Dict[str, Any]] = [
 _ACK_CONTROL_PROP = {
     "type": "array",
     "items": {"type": "string"},
-    "description": "可选：本次已处理完成的 pending_control 指令 ID 列表。",
+    "description": tr(
+        "이번에 처리를 마친 pending_control 지시 ID 목록(선택 사항)",
+        "Optional list of pending_control instruction IDs processed in this call.",
+    ),
 }
 
 DOT_WORKER_TOOLS: List[Dict[str, Any]] = [
@@ -664,17 +947,27 @@ DOT_WORKER_TOOLS: List[Dict[str, Any]] = [
         "name": "agent_start",
         "title": "Report Subagent Started",
         "description": (
-            "[Dot 回调] 每路任务开始时调用，报告实际模型、思考强度与运行环境，不照抄请求值。"
-            "返回值中的 pending_control 如有主控新指令，请立即处理。"
+            tr(
+                "[Dot 콜백] 각 작업을 시작할 때 요청값을 복사하는 대신 실제 모델, 추론 강도, 실행 환경을 보고하세요. 반환된 pending_control의 새 지시를 즉시 처리하세요.",
+                "[Dot callback] At the start of each task, report the actual model, effort, and environment"
+                " instead of copying requested values. Process new instructions in returned pending_control"
+                " immediately.",
+            )
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "agent_id": {"type": "string", "description": "任务正文里的 agent_id"},
-                "actual_model": {"type": "string", "description": f"实际启动的完整模型名或 ID，如 {ASTRA} 或 gpt-6.3-astra"},
-                "actual_effort": {"type": "string", "description": "实际使用的思考强度，如 medium。按实际值回报"},
-                "actual_environment": {"type": "string", "description": "可选：实际运行环境（cloud_computer / local_mac / local_windows / local_linux / web_browser / reasoning 等）"},
-                "note": {"type": "string", "description": "可选：简短补充说明"},
+                "agent_id": {"type": "string", "description": tr("작업 본문의 agent_id", "agent_id from the task body.")},
+                "actual_model": {"type": "string", "description": tr(
+                    f"실제로 시작한 전체 모델 이름 또는 ID(예: {ASTRA} 또는 gpt-6.3-astra)",
+                    f"Full name or ID of the model actually started, e.g., {ASTRA} or gpt-6.3-astra.",
+                )},
+                "actual_effort": {"type": "string", "description": tr("실제로 사용한 추론 강도(예: medium)", "Actual reasoning effort, e.g., medium.")},
+                "actual_environment": {"type": "string", "description": tr(
+                    "선택 사항인 실제 실행 환경(cloud_computer / local_mac / local_windows / local_linux / web_browser / reasoning 등)",
+                    "Optional actual execution environment (cloud_computer / local_mac / local_windows / local_linux / web_browser / reasoning, etc.).",
+                )},
+                "note": {"type": "string", "description": tr("간단한 추가 설명(선택 사항)", "Optional short note.")},
                 "ack_control_ids": _ACK_CONTROL_PROP,
             },
             "required": ["agent_id", "actual_model", "actual_effort"],
@@ -685,24 +978,30 @@ DOT_WORKER_TOOLS: List[Dict[str, Any]] = [
         "name": "agent_progress",
         "title": "Report Subagent Milestone or Partial Output",
         "description": (
-            "[Dot 回调] 可选调用：仅当出现实质性的阶段成果、脚本实测数据或关键发现时上报，避免重复复述题目；"
-            "返回值同步附带最新 pending_control。"
+            tr(
+                "[Dot 콜백] 단계별 성과, 스크립트 실측값, 주요 발견이 있을 때 선택적으로 보고합니다. 작업 내용을 반복할 필요는 없습니다. 최신 pending_control을 함께 반환합니다.",
+                "[Dot callback] Optionally report a substantive milestone, measured script results, or a "
+                "key finding. Avoid repeating the task. Returns current pending_control.",
+            )
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "agent_id": {"type": "string", "description": "对应的 agent_id"},
+                "agent_id": {"type": "string", "description": tr("해당 agent_id", "Corresponding agent_id.")},
                 "kind": {
                     "type": "string",
                     "enum": ["milestone", "partial_output", "tool_result", "note"],
                     "default": "milestone",
                 },
-                "summary": {"type": "string", "description": "一句话说明实际发现或阶段结果"},
-                "content": {"type": "string", "description": "可选：阶段详细内容或局部产出原文"},
+                "summary": {"type": "string", "description": tr("실제 발견이나 중간 결과를 한 문장으로 설명", "One sentence describing the actual finding or milestone.")},
+                "content": {"type": "string", "description": tr("상세 진행 내용이나 일부 결과의 원문(선택 사항)", "Optional detailed progress or verbatim partial output.")},
                 "artifact_ids": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "可选：本阶段新写入共享存储的文件 ID",
+                    "description": tr(
+                        "이 단계에서 공유 저장소에 새로 기록한 파일 ID(선택 사항)",
+                        "Optional IDs of new files written to shared storage at this stage.",
+                    ),
                 },
                 "ack_control_ids": _ACK_CONTROL_PROP,
             },
@@ -714,19 +1013,24 @@ DOT_WORKER_TOOLS: List[Dict[str, Any]] = [
         "name": "agent_ask",
         "title": "Ask Orchestrator When Blocked",
         "description": (
-            "[Dot 回调] 缺少关键输入、指定配置不可用或需扩大授权时，说明具体阻碍和需要主控决定的事项。默认暂停该路等待答复。"
+            tr(
+                "[Dot 콜백] 필수 입력이 없거나 지정한 구성을 사용할 수 없거나 권한 확대가 필요하면 구체적인 장애물과 오케스트레이터가 결정할 내용을 설명하세요. 기본적으로 답변을 기다리는 동안 해당 작업을 일시 중단합니다.",
+                "[Dot callback] When key input is missing, the configuration is unavailable, or more "
+                "authorization is needed, explain what is blocked and what the orchestrator must decide. By"
+                " default the task pauses for a reply.",
+            )
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "agent_id": {"type": "string", "description": "提问的任务 agent_id"},
-                "question": {"type": "string", "description": "清晰具体的问题"},
+                "agent_id": {"type": "string", "description": tr("질문을 보낸 작업의 agent_id", "agent_id of the task asking the question.")},
+                "question": {"type": "string", "description": tr("명확하고 구체적인 질문", "Clear, specific question.")},
                 "options": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "可选：供主控或用户直接选择的 2–4 个方案",
+                    "description": tr("오케스트레이터나 사용자가 선택할 수 있는 옵션 2~4개(선택 사항)", "Optional 2–4 choices for the orchestrator or user."),
                 },
-                "blocking": {"type": "boolean", "default": True, "description": "是否暂停等待答复，默认 true"},
+                "blocking": {"type": "boolean", "default": True, "description": tr("답변을 기다리는 동안 중단할지 여부. 기본값은 true입니다.", "Whether to pause for a reply. Defaults to true.")},
                 "ack_control_ids": _ACK_CONTROL_PROP,
             },
             "required": ["agent_id", "question"],
@@ -737,26 +1041,34 @@ DOT_WORKER_TOOLS: List[Dict[str, Any]] = [
         "name": "agent_complete",
         "title": "Submit Completed Subagent Output",
         "description": (
-            "[Dot 回调] 每路结束即按 agent_id 回传完整原文、实际配置和真实状态。direct 任务同样使用此工具，不重复发送 dot_reply。"
+            tr(
+                "[Dot 콜백] 각 작업이 끝날 때 agent_id로 전체 출력, 실제 구성, 실제 상태를 반환합니다. direct 작업에서도 이 도구를 사용하며 dot_reply를 중복해 보내지 않습니다.",
+                "[Dot callback] On completion, return the full verbatim output, actual configuration, and "
+                "actual status by agent_id. Use this tool for direct tasks too, without a duplicate "
+                "dot_reply.",
+            )
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "agent_id": {"type": "string", "description": "对应的 agent_id"},
+                "agent_id": {"type": "string", "description": tr("해당 agent_id", "Corresponding agent_id.")},
                 "status": {
                     "type": "string",
                     "enum": ["completed", "partial", "failed", "cancelled"],
                     "default": "completed",
                 },
-                "actual_model": {"type": "string", "description": "实际使用的模型名称"},
-                "actual_effort": {"type": "string", "description": "实际使用的思考强度"},
-                "actual_environment": {"type": "string", "description": "可选：实际使用的运行面"},
-                "summary": {"type": "string", "description": "可选：1–2 句结论摘要"},
-                "full_output": {"type": "string", "description": "该路任务的完整输出原文，保留错误和未完成事项，不精简或改写"},
+                "actual_model": {"type": "string", "description": tr("실제로 사용한 모델 이름", "Model name actually used.")},
+                "actual_effort": {"type": "string", "description": tr("실제로 사용한 추론 강도", "Reasoning effort actually used.")},
+                "actual_environment": {"type": "string", "description": tr("실제로 사용한 실행 환경(선택 사항)", "Optional execution environment actually used.")},
+                "summary": {"type": "string", "description": tr("결론 요약 1~2문장(선택 사항)", "Optional conclusion in 1–2 sentences.")},
+                "full_output": {"type": "string", "description": tr(
+                    "작업의 전체 원문 출력. 오류와 미완료 항목을 포함하고 축약하거나 재작성하지 마세요.",
+                    "Full verbatim task output. Preserve errors and unfinished work without shortening or rewriting.",
+                )},
                 "artifact_ids": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "可选：产出的共享文件 ID 列表",
+                    "description": tr("결과로 만든 공유 파일 ID 목록(선택 사항)", "Optional list of shared file IDs produced."),
                 },
                 "ack_control_ids": _ACK_CONTROL_PROP,
             },
@@ -767,16 +1079,20 @@ DOT_WORKER_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "workspace_artifact",
         "title": "Shared Workspace Artifact Store",
-        "description": "[Dot 回调] 读写与主控共享的文件存储（读取输入代码/日志，或上传补丁、长报告、图片）。",
+        "description": tr(
+            "[Dot 콜백] 오케스트레이터와 공유하는 저장소에 파일을 읽고 씁니다. 입력 코드와 로그를 읽거나 패치, 긴 보고서, 이미지를 올릴 수 있습니다.",
+            "[Dot callback] Read and write the file store shared with the orchestrator. Read input code or "
+            "logs, or upload patches, long reports, or images.",
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "action": {"type": "string", "enum": ["list", "read", "write"]},
-                "run_id": {"type": "string", "description": "所属批次 ID"},
-                "agent_id": {"type": "string", "description": "可选：当前子代理 agent_id"},
-                "artifact_id": {"type": "string", "description": "action='read' 时必填"},
-                "name": {"type": "string", "description": "action='write' 时必填，如 fix.patch"},
-                "content": {"type": "string", "description": "action='write' 时必填"},
+                "run_id": {"type": "string", "description": tr("소속 배치 ID", "ID of the run.")},
+                "agent_id": {"type": "string", "description": tr("현재 하위 에이전트의 agent_id(선택 사항)", "Optional agent_id of the current subagent.")},
+                "artifact_id": {"type": "string", "description": tr("action='read'일 때 필수", "Required for action='read'.")},
+                "name": {"type": "string", "description": tr("action='write'일 때 필수 파일 이름(예: fix.patch)", "Required file name for action='write', e.g., fix.patch.")},
+                "content": {"type": "string", "description": tr("action='write'일 때 필수", "Required for action='write'.")},
                 "encoding": {"type": "string", "enum": ["utf-8", "base64"], "default": "utf-8"},
                 "mime_type": {"type": "string", "default": "text/plain; charset=utf-8"},
                 "offset": {"type": "integer", "default": 0},
@@ -789,12 +1105,15 @@ DOT_WORKER_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "get_pending_runs",
         "title": "Get Pending Runs & Control Directives",
-        "description": "[Dot 回调] 拉取当前未完成的批次详情与待处理控制指令（Webhook 正文截断或断线重连后使用）。",
+        "description": tr(
+            "[Dot 콜백] 완료되지 않은 배치 상세 정보와 처리할 제어 지시를 가져옵니다. 웹훅 본문이 잘렸거나 연결이 끊겼다가 복구되면 사용하세요.",
+            "[Dot callback] Fetch active run details and pending controls. Use when the webhook body is truncated or after reconnecting.",
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "channel": {"type": "string", "description": "可选通道过滤"},
-                "run_id": {"type": "string", "description": "可选：只获取指定批次的完整任务清单"},
+                "channel": {"type": "string", "description": tr("채널 필터(선택 사항)", "Optional channel filter.")},
+                "run_id": {"type": "string", "description": tr("특정 배치의 전체 작업 목록만 가져옵니다(선택 사항).", "Optionally fetch only the full task list for the given run.")},
             },
         },
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True},
@@ -818,22 +1137,36 @@ def studio_tool(name, actions, description):
         type="object", properties=fields, required=["action", "run_id", "agent_id"], additionalProperties=False))
 
 
-ORCHESTRATOR_INSTRUCTIONS += """
+ORCHESTRATOR_INSTRUCTIONS += tr("""
+네이티브 Ubuntu가 필요한 경우 승인된 Linux 작업자가 이미 있을 때만 local_linux를 요청하세요.
+답변을 기다리는 질문은 internal_answer의 status로 확인한 다음 question_seq와 message로 한 번만 답하세요.
+알림을 채팅에 복사하지 마세요. 수신 확인은 별도로 검증하세요. 시각 작업에서는 하나의 리비전을 정해
+파일 크기(바이트), SHA-256, 검수 항목을 포함한 studio_file 전송을 계획하세요. 승인 전에 파일을 검증하고
+가져와 확인하세요. 각 검수 항목에 사용자 승인과 증거를 요구하세요. 기기에서의 검수 결과를 추정하지 마세요.""", """
 For native Ubuntu request local_linux only with an existing authorized Linux worker.
 For blocking questions use internal_answer status, then answer once with question_seq and message.
 Never paste reminders into chat. Check acknowledged separately. For visual work choose one revision,
 plan a studio_file transfer with its byte size, SHA-256 and review checks. Verify, retrieve and inspect
-before approve. Require the user's approval and evidence for every check. Never infer device QA."""
-DOT_INSTRUCTIONS += """
+before approve. Require the user's approval and evidence for every check. Never infer device QA.""")
+DOT_INSTRUCTIONS += tr("""
+local_linux에서는 WSL, Windows, Mac, 클라우드로 대체하지 마세요. 네이티브 접근을 확인할 수 없다면 문의하세요.
+제어 이벤트가 오면 해당 배치의 get_pending_runs를 조회하고 처리한 ID만 ack_control_ids로 확인하세요.
+계획된 studio_file 업로드에는 status를 조회하고 누락된 0부터 시작하는 인덱스의 블록만 base64 데이터와
+16진수 part_sha256으로 올린 뒤 진행 상황을 보고하세요. 채팅 알림은 보내지 마세요.""", """
 For local_linux never substitute WSL, Windows, Mac or cloud. Ask if native access cannot be verified.
 On a control event read get_pending_runs for that run and acknowledge only handled IDs via ack_control_ids.
 For a planned studio_file upload read status, put only missing zero-based blocks with base64 data and
-hex part_sha256, then report progress. Do not send a chat reminder."""
+hex part_sha256, then report progress. Do not send a chat reminder.""")
 ORCHESTRATOR_TOOLS.extend([
     studio_tool("internal_answer", ["status", "answer"],
-                "Read latest blocking question sequence and ACK or answer once via the native control mailbox."),
+                tr("답변을 기다리는 최신 질문의 순번과 수신 확인을 조회하거나 네이티브 제어 메시지로 한 번만 답변합니다.",
+                   "Read latest blocking question sequence and ACK or answer once via the native control mailbox.")),
     studio_tool("studio_file", ["plan", "status", "put", "verify", "get", "approve", "abandon"],
-                "One file per run. Plan revision, size, sha256 and checks. Upload blocks. Verify, get, then approve with matching sha256 and evidence keyed by check."),
+                tr("배치당 파일 하나입니다. 리비전, 크기, sha256, 검수 항목을 계획하고 블록을 업로드합니다. "
+                   "검증 후 파일을 가져오고 일치하는 sha256과 항목별 증거를 첨부해 승인합니다.",
+                   "One file per run. Plan revision, size, sha256 and checks. Upload blocks. "
+                   "Verify, get, then approve with matching sha256 and evidence keyed by check.")),
 ])
 DOT_WORKER_TOOLS.append(studio_tool("studio_file", ["status", "put", "get"],
-                                   "Transfer approved file blocks by index. Read status for block_size and missing indices."))
+                                   tr("승인된 파일의 블록을 인덱스별로 전송합니다. status로 block_size와 누락 인덱스를 확인합니다.",
+                                      "Transfer approved file blocks by index. Read status for block_size and missing indices.")))

@@ -12,13 +12,15 @@ from pathlib import Path
 
 import httpx
 
+from i18n import tr
+
 ROOT_DIR = Path(__file__).resolve().parent
 SECRETS_PATH = ROOT_DIR / ".data" / "client"
 
 
 def load_cfg() -> dict:
     if not SECRETS_PATH.exists():
-        raise SystemExit(f"Missing {SECRETS_PATH}")
+        raise SystemExit(tr(f"{SECRETS_PATH} 파일이 없습니다", f"Missing {SECRETS_PATH}"))
     return {"ag_api_key": SECRETS_PATH.read_text().strip()}
 
 
@@ -65,12 +67,15 @@ def print_run_full(run: dict) -> None:
         warn = (ag.get("spec_check") or {}).get("warning") or ""
         print(f"## [{ag['slot_index']}] {ag['role']} ({ag['id']}) [{ag['status']}] — {model} · {effort} · {env}", flush=True)
         if warn:
-            print(f"   ⚠ 规格核验: {warn}", flush=True)
+            print(tr(f"   ⚠ 구성 확인: {warn}", f"   ⚠ Configuration check: {warn}"), flush=True)
         if ag.get("pending_question"):
             pq = ag["pending_question"]
-            print(f"   ❓ 等待答复: {pq.get('question')} (options={pq.get('options')})", flush=True)
+            print(tr(
+                f"   ❓ 답변 대기: {pq.get('question')} (선택지={pq.get('options')})",
+                f"   ❓ Awaiting an answer: {pq.get('question')} (options={pq.get('options')})",
+            ), flush=True)
         if ag.get("artifact_ids"):
-            print(f"   📎 产出文件: {', '.join(ag['artifact_ids'])}", flush=True)
+            print(tr(f"   📎 결과 파일: {', '.join(ag['artifact_ids'])}", f"   📎 Output files: {', '.join(ag['artifact_ids'])}"), flush=True)
         if ag.get("full_output") is not None:
             print("", flush=True)
             print(ag["full_output"], flush=True)
@@ -81,7 +86,7 @@ def cmd_send(args: argparse.Namespace) -> None:
     cfg = load_cfg()
     body = Path(args.body_file).expanduser().read_text(encoding="utf-8") if args.body_file else (args.body or "")
     if not body.strip():
-        raise SystemExit("Provide --body or --body-file")
+        raise SystemExit(tr("--body 또는 --body-file을 지정하세요", "Provide --body or --body-file"))
     payload = {"subject": args.subject or "", "body": body, "thread_id": args.thread_id or "", "channel": args.channel}
     with make_client(cfg) as c:
         r = c.post("/api/ag/send", json=payload)
@@ -107,24 +112,30 @@ def cmd_wait(args: argparse.Namespace) -> None:
                         seen_seq = ev["seq"]
                         print(f"[seq={ev['seq']} {ev['kind']} {ev.get('agent_id') or 'run'}] {ev.get('summary','')}", flush=True)
                 if run.get("status") == "needs_input" and not args.wait_all:
-                    print(f"=== NEEDS INPUT run={tid} ===", flush=True)
+                    print(tr(f"=== 답변 필요 run={tid} ===", f"=== NEEDS INPUT run={tid} ==="), flush=True)
                     print_run_full(run)
                     sys.exit(3)
                 if run.get("active_count", 0) == 0:
                     if args.notify:
-                        notify_macos("gemini2dot · MCP", f"子代理全部完成 ({len(run.get('agents', []))} 路)", t["subject"])
+                        notify_macos("gemini2dot · MCP", tr(f"하위 에이전트 {len(run.get('agents', []))}개 완료", f"All {len(run.get('agents', []))} subagents finished"), t["subject"])
                     print_run_full(run)
                     sys.exit(0)
             elif t.get("status") == "replied":
                 dot_msgs = [m for m in t.get("messages", []) if m.get("sender") == "dot"]
                 latest = dot_msgs[-1] if dot_msgs else {}
                 if args.notify:
-                    notify_macos("gemini2dot · MCP", f"Dot 已回复 ({latest.get('latency_str') or '完成'})", f"{t['subject']} — {latest.get('body','')[:120]}")
-                print(f"=== DOT REPLY thread={tid} models={latest.get('models_used') or '-'} latency={latest.get('latency_str') or '-'} ===", flush=True)
+                    completion = tr("완료", "Complete")
+                    notify_macos("gemini2dot · MCP", tr(f"Dot 답변 도착 ({latest.get('latency_str') or completion})", f"Dot replied ({latest.get('latency_str') or completion})"), f"{t['subject']} — {latest.get('body','')[:120]}")
+                model = latest.get("models_used") or "-"
+                latency = latest.get("latency_str") or "-"
+                print(tr(
+                    f"=== DOT 답변 thread={tid} 모델={model} 지연={latency} ===",
+                    f"=== DOT REPLY thread={tid} models={model} latency={latency} ===",
+                ), flush=True)
                 print(latest.get("body", ""), flush=True)
                 sys.exit(0)
             if time.time() >= deadline:
-                print(f"TIMEOUT waiting on {tid} ({args.timeout}s)", flush=True)
+                print(tr(f"{tid} 대기 시간 초과({args.timeout}초)", f"TIMEOUT waiting on {tid} ({args.timeout}s)"), flush=True)
                 sys.exit(2)
             time.sleep(max(2.0, float(args.poll)))
 
@@ -151,14 +162,14 @@ def cmd_show(args: argparse.Namespace) -> None:
     if t.get("run"):
         print_run_full(t["run"])
         if len(t.get("messages", [])) > 1:
-            print("=== 后续对话 ===\n")
+            print(tr("=== 후속 대화 ===\n", "=== Follow-up conversation ===\n"))
             for idx, m in enumerate(t["messages"][1:], 2):
-                who = {"gemini": "Gemini → Dot", "user": "你 → Dot"}.get(m["sender"], "Dot → Gemini")
+                who = {"gemini": "Gemini → Dot", "user": tr("나 → Dot", "You → Dot")}.get(m["sender"], "Dot → Gemini")
                 print(f"## #{idx} [{m['time_str']}] {who}\n{m['body']}\n")
         return
     print(f"# {t['subject']} ({t['id']}) [{t['status']}]\n")
     for idx, m in enumerate(t.get("messages", []), 1):
-        who = {"gemini": "Gemini → Dot", "user": "你 → Dot"}.get(m["sender"], "Dot → Gemini")
+        who = {"gemini": "Gemini → Dot", "user": tr("나 → Dot", "You → Dot")}.get(m["sender"], "Dot → Gemini")
         print(f"## #{idx} [{m['time_str']}] {who} {m.get('latency_str','')}\n")
         print(m["body"])
         print()
@@ -167,7 +178,7 @@ def cmd_show(args: argparse.Namespace) -> None:
 def cmd_upload(args: argparse.Namespace) -> None:
     p = Path(args.file).expanduser()
     if not p.is_file():
-        raise SystemExit(f"File not found: {p}")
+        raise SystemExit(tr(f"파일을 찾을 수 없습니다: {p}", f"File not found: {p}"))
     raw = p.read_bytes()
     mime = args.mime or mimetypes.guess_type(p.name)[0] or "application/octet-stream"
     try:
@@ -185,7 +196,7 @@ def cmd_upload(args: argparse.Namespace) -> None:
 
 def cmd_mcp(args: argparse.Namespace) -> None:
     if args.args_file and args.json:
-        raise SystemExit("Provide one of --args-file or --json")
+        raise SystemExit(tr("--args-file 또는 --json 중 하나를 지정하세요", "Provide one of --args-file or --json"))
     source = Path(args.args_file).expanduser().read_text(encoding="utf-8") if args.args_file else args.json
     with make_client(load_cfg()) as client:
         try:
@@ -197,10 +208,16 @@ def cmd_mcp(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Local AGY CLI for Dot MCP 2.0 Native Subagent Runtime")
+    p = argparse.ArgumentParser(description=tr(
+        "Dot MCP 2.0 네이티브 하위 에이전트 런타임용 로컬 AGY CLI",
+        "Local AGY CLI for Dot MCP 2.0 Native Subagent Runtime",
+    ))
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    ps = sub.add_parser("send", help="Send legacy message to Dot via MCP Events webhook")
+    ps = sub.add_parser("send", help=tr(
+        "MCP Events 웹훅으로 Dot에 대화 메시지 전송",
+        "Send legacy message to Dot via MCP Events webhook",
+    ))
     ps.add_argument("--subject", default="")
     ps.add_argument("--body", default=None)
     ps.add_argument("--body-file", default=None)
@@ -208,32 +225,44 @@ def main() -> None:
     ps.add_argument("--channel", default="default")
     ps.set_defaults(func=cmd_send)
 
-    pw = sub.add_parser("wait", help="Wait for structured run or legacy thread completion")
+    pw = sub.add_parser("wait", help=tr("배치 또는 대화 완료 대기", "Wait for structured run or legacy thread completion"))
     pw.add_argument("thread_id")
     pw.add_argument("--timeout", type=int, default=900)
     pw.add_argument("--poll", type=float, default=3.0)
     pw.add_argument("--notify", action="store_true")
-    pw.add_argument("--wait-all", action="store_true", help="Do not exit early on needs_input")
+    pw.add_argument("--wait-all", action="store_true", help=tr(
+        "needs_input 상태에서도 대기 계속", "Do not exit early on needs_input",
+    ))
     pw.set_defaults(func=cmd_wait)
 
-    pt = sub.add_parser("threads", help="List Dot MCP runs/threads and webhook status")
+    pt = sub.add_parser("threads", help=tr(
+        "Dot MCP 배치, 대화, 웹훅 상태 목록", "List Dot MCP runs/threads and webhook status",
+    ))
     pt.set_defaults(func=cmd_threads)
 
-    psh = sub.add_parser("show", help="Show full structured run or thread messages")
+    psh = sub.add_parser("show", help=tr(
+        "배치 또는 대화 메시지 전체 보기", "Show full structured run or thread messages",
+    ))
     psh.add_argument("thread_id")
     psh.set_defaults(func=cmd_show)
 
-    pu = sub.add_parser("upload", help="Upload a local file to shared workspace_artifact store")
+    pu = sub.add_parser("upload", help=tr(
+        "로컬 파일을 공유 workspace_artifact에 업로드", "Upload a local file to shared workspace_artifact store",
+    ))
     pu.add_argument("file")
     pu.add_argument("--name", default="")
     pu.add_argument("--run-id", default="")
     pu.add_argument("--mime", default="")
     pu.set_defaults(func=cmd_upload)
 
-    pm = sub.add_parser("mcp", help="Call a structured subagent tool on /mcp/orchestrator")
+    pm = sub.add_parser("mcp", help=tr(
+        "/mcp/orchestrator에서 하위 에이전트 도구 호출", "Call a structured subagent tool on /mcp/orchestrator",
+    ))
     pm.add_argument("tool", choices=["spawn_subagents", "wait_subagents", "steer_subagent", "workspace_artifact", "list_subagents"])
-    pm.add_argument("--json", help="Tool arguments as a JSON object")
-    pm.add_argument("--args-file", help="Path to the JSON object containing tool arguments")
+    pm.add_argument("--json", help=tr("도구 인수가 담긴 JSON 객체", "Tool arguments as a JSON object"))
+    pm.add_argument("--args-file", help=tr(
+        "도구 인수가 담긴 JSON 파일 경로", "Path to the JSON object containing tool arguments",
+    ))
     pm.set_defaults(func=cmd_mcp)
 
     args = p.parse_args()

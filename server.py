@@ -19,7 +19,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Deque, Dict, List, Optional, Tuple
 from urllib.parse import parse_qsl, quote, urlencode, urlparse, urlunparse
-
+from i18n import lang, tr
+from agent_runtime import TERMINAL
 import httpx
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -527,7 +528,7 @@ async def deliver_event_webhooks(
 
     # Strictly match payloadSchema (no extra keys, no top-level 'type' on event objects)
     body_str = str(data.get("body", ""))
-    recovery = "\n\n[正文已截断。批次用 get_pending_runs 并传入批次 ID，普通对话用 get_pending_tasks。]"
+    recovery = "\n\n[" + tr("본문 생략. 배치는 get_pending_runs, 일반 작업은 get_pending_tasks로 확인하세요.", "Truncated. Use get_pending_runs for batches and get_pending_tasks for ordinary tasks.") + "]"
     if len(body_str.encode("utf-8")) > 180_000:
         body_str = body_str[:50000] + recovery
 
@@ -614,7 +615,7 @@ def create_or_append_gemini_message(
         if tid:
             row = conn.execute("SELECT id, subject, channel FROM threads WHERE id = ?", (tid,)).fetchone()
             if not row:
-                subj = subject.strip() or body.strip().splitlines()[0][:60] or "未命名任务"
+                subj = subject.strip() or body.strip().splitlines()[0][:60] or tr("제목 없는 작업", "Untitled task")
                 conn.execute(
                     "INSERT INTO threads (id, subject, channel, status, progress_note, created_at, updated_at, waiting_since) VALUES (?, ?, ?, 'waiting', '', ?, ?, ?)",
                     (tid, subj, ch, now, now, now),
@@ -632,7 +633,7 @@ def create_or_append_gemini_message(
                     )
         else:
             tid = "t_" + datetime.now().strftime("%m%d_%H%M%S_") + secrets.token_hex(3)
-            first_line = (body.strip().splitlines()[0] if body.strip() else "未命名任务")[:64]
+            first_line = (body.strip().splitlines()[0] if body.strip() else tr("제목 없는 작업", "Untitled task"))[:64]
             subj = subject.strip() or first_line
             conn.execute(
                 "INSERT INTO threads (id, subject, channel, status, progress_note, created_at, updated_at, waiting_since) VALUES (?, ?, ?, 'waiting', '', ?, ?, ?)",
@@ -676,7 +677,7 @@ def append_dot_reply(*, thread_id: str, body: str, models_used: str = "", struct
             # Create thread gracefully if Dot replies with an unknown ID
             conn.execute(
                 "INSERT INTO threads (id, subject, channel, status, progress_note, created_at, updated_at, waiting_since) VALUES (?, ?, 'default', 'replied', '', ?, ?, 0)",
-                (tid, f"Dot 回复 ({tid})", now, now),
+                (tid, tr(f"Dot 답변 ({tid})", f"Dot reply ({tid})"), now, now),
             )
             latency_sec = None
         else:
@@ -723,7 +724,7 @@ def get_thread_full(thread_id: str, *, include_run=False) -> Optional[Dict[str, 
         t = conn.execute("SELECT * FROM threads WHERE id = ?", (thread_id,)).fetchone()
         if not t:
             return None
-        msgs = conn.execute("SELECT * FROM messages WHERE thread_id = ? ORDER BY created_at ASC", (thread_id,)).fetchall()
+        msgs = conn.execute("SELECT * FROM messages WHERE thread_id = ? ORDER BY created_at ASC, rowid ASC", (thread_id,)).fetchall()
     run = runtime.get(thread_id, details=include_run)
 
     msg_list: List[Dict[str, Any]] = []
@@ -791,14 +792,14 @@ def list_all_threads_snapshot(limit: int = 50) -> Dict[str, Any]:
 def render_thread_markdown(t: Dict[str, Any]) -> str:
     run = t.get("run")
     if run:
-        st_map = {"active": "执行中", "needs_input": "等待答复", "completed": "已完成"}
+        st_map = {"active": tr("진행 중", "Running"), "needs_input": tr("입력 필요", "Input needed"), "completed": tr("완료", "Completed")}
         st_label = st_map.get(run["status"], run["status"])
         lines = [
             f"# {t['subject']}",
             "",
-            f"- 批次 ID: `{t['id']}`",
-            f"- 状态: {st_label}",
-            f"- 最近更新: {t['updated_str']}",
+            f"- {tr('배치 ID', 'Batch ID')}: `{t['id']}`",
+            f"- {tr('상태', 'Status')}: {st_label}",
+            f"- {tr('마지막 갱신', 'Updated')}: {t['updated_str']}",
             "",
             "---",
             "",
@@ -809,8 +810,8 @@ def render_thread_markdown(t: Dict[str, Any]) -> str:
             lines.extend([
                 f"## {agent['role']}",
                 "",
-                f"- 模型与强度：{model} · {effort}",
-                f"- 状态：{agent['status']}",
+                f"- {tr('모델 및 강도', 'Model and effort')}: {model} · {effort}",
+                f"- {tr('상태', 'Status')}: {agent['status']}",
                 "",
             ])
             if agent.get("full_output"):
@@ -820,29 +821,29 @@ def render_thread_markdown(t: Dict[str, Any]) -> str:
             if "ack_control_ids" not in (m.get("body") or "")
         ]
         if followups:
-            lines.extend(["---", "", "## 后续对话", ""])
+            lines.extend(["---", "", tr("## 후속 대화", "## Follow-up"), ""])
             for m in followups:
-                who = {"gemini": "Gemini", "user": "你"}.get(m["sender"], "Dot")
+                who = {"gemini": "Gemini", "user": tr("사용자", "You")}.get(m["sender"], "Dot")
                 lines.extend([f"### [{m['time_str']}] {who}", "", m["body"], ""])
         return "\n".join(lines).rstrip() + "\n"
 
-    st_label = "等待 Dot 回复" if t["status"] == "waiting" else "Dot 已回复"
+    st_label = tr("Dot 답변 대기", "Waiting for Dot") if t["status"] == "waiting" else tr("Dot 답변 도착", "Dot replied")
     lines = [
         f"# {t['subject']}",
         "",
         f"- Thread ID: `{t['id']}`",
-        f"- 状态: {st_label}",
-        f"- 消息数: {t['message_count']}",
-        f"- 最近更新: {t['updated_str']}",
+        f"- {tr('상태', 'Status')}: {st_label}",
+        f"- {tr('메시지 수', 'Messages')}: {t['message_count']}",
+        f"- {tr('마지막 갱신', 'Updated')}: {t['updated_str']}",
         "",
         "---",
         "",
     ]
     for idx, m in enumerate(t["messages"], 1):
-        who = {"gemini": "Gemini → Dot", "user": "你 → Dot"}.get(m["sender"], "Dot → Gemini")
+        who = {"gemini": "Gemini → Dot", "user": tr("사용자 → Dot", "You → Dot")}.get(m["sender"], "Dot → Gemini")
         extra = []
         if m.get("latency_str"):
-            extra.append(f"耗时 {m['latency_str']}")
+            extra.append(tr(f"소요 시간 {m['latency_str']}", f"Elapsed {m['latency_str']}"))
         if m.get("models_used"):
             extra.append(m["models_used"])
         suffix = f" · {' · '.join(extra)}" if extra else ""
@@ -860,16 +861,16 @@ MCP_TOOLS: List[Dict[str, Any]] = [
         "name": "send_to_dot",
         "title": "Send Task to Dot",
         "description": (
-            "[主控专用] 向 ChatGPT Dot 派发新任务或追问，并通过 MCP Events Webhook 秒级唤醒 Dot。"
-            "新任务留空 thread_id；仅简短追问时传原 thread_id。"
+            tr("[총괄] Dot에 일반 작업을 보냅니다. 새 작업은 thread_id를 비우고 후속 질문은 기존 ID를 사용하세요. 웹훅 수락 후 답변을 별도로 확인하세요.", "[Controller] Send an ordinary task to Dot. Omit thread_id for new requests or reuse it for follow-ups. Check the reply separately after webhook acceptance.")
+
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "subject": {"type": "string", "description": "任务主题（新线程必填，清晰简明）"},
-                "body": {"type": "string", "description": "普通对话的任务正文。需要按模型和强度派发批次时请使用 spawn_subagents。"},
-                "thread_id": {"type": "string", "description": "可选：在已有线程继续追问时传入原 thread_id；留空则开新线程"},
-                "channel": {"type": "string", "description": "可选通道名，默认 default", "default": "default"},
+                "subject": {"type": "string", "description": tr("새 작업의 간단한 제목", "Short title for a new task")},
+                "body": {"type": "string", "description": tr("일반 메시지 본문. 모델과 강도를 지정하는 배치는 spawn_subagents를 사용하세요.", "Message body. Use spawn_subagents for batches with a specific model and effort.")},
+                "thread_id": {"type": "string", "description": tr("후속 질문에만 기존 스레드 ID 사용", "Existing thread ID for follow-ups only")},
+                "channel": {"type": "string", "description": tr("채널 이름. 기본값 default", "Optional channel, defaults to default"), "default": "default"},
             },
             "required": ["body"],
         },
@@ -879,15 +880,15 @@ MCP_TOOLS: List[Dict[str, Any]] = [
         "name": "get_dot_reply",
         "title": "Get Dot Reply",
         "description": (
-            "[主控专用] 读取指定 thread_id 的完整对话或等待 Dot 新回复。"
-            "可传 wait_seconds（0~45 秒）顺手等待快速回复。"
+            tr("[총괄] 스레드 전체 또는 새 답변을 조회합니다. 최대 45초 대기할 수 있습니다.", "[Controller] Read the thread or wait up to 45 seconds for a reply.")
+
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "thread_id": {"type": "string", "description": "目标线程 ID"},
-                "wait_seconds": {"type": "integer", "description": "可选：若尚在等待中，最多等待多少秒（0-45，默认 0）", "default": 0},
-                "latest_only": {"type": "boolean", "description": "是否仅返回最新一条 Dot 回复，默认 false 返回整条线程", "default": False},
+                "thread_id": {"type": "string", "description": tr("대상 스레드 ID", "Target thread ID")},
+                "wait_seconds": {"type": "integer", "description": tr("대기 시간(초). 0~45, 기본값 0", "Seconds to wait (0–45, default 0)"), "default": 0},
+                "latest_only": {"type": "boolean", "description": tr("최근 답변만 반환. 기본값은 전체 대화", "Only the latest reply. Defaults to the whole thread."), "default": False},
             },
             "required": ["thread_id"],
         },
@@ -896,12 +897,12 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "list_dot_threads",
         "title": "List Threads",
-        "description": "列出主控与 Dot 最近的对话线程列表、状态（waiting / replied）、进度备注和活跃 Webhook 订阅数。",
+        "description": tr("최근 스레드의 상태, 진행 메모, 활성 웹훅 구독 수를 조회합니다.", "List recent threads, status, progress notes and active webhook count."),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "limit": {"type": "integer", "description": "返回线程数量（1-50，默认 15）", "default": 15},
-                "status": {"type": "string", "description": "可选筛选：all / waiting / replied", "default": "all"},
+                "limit": {"type": "integer", "description": tr("스레드 수(1~50, 기본 15)", "Thread count (1–50, default 15)"), "default": 15},
+                "status": {"type": "string", "description": tr("상태 필터 all / waiting / replied", "Filter by all / waiting / replied"), "default": "all"},
             },
         },
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True},
@@ -909,11 +910,12 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "get_pending_tasks",
         "title": "Get Pending Tasks for Dot",
-        "description": "[Dot 专用] 获取当前待处理的任务（状态为 waiting 的线程及最新完整正文）。普通对话漏收时调用，批次任务请使用 get_pending_runs。",
+        "description": tr("[Dot] 대기 중인 일반 작업을 조회합니다. 배치는 get_pending_runs를 사용하세요.", "[Dot] Read pending ordinary tasks. Use get_pending_runs for batches."),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "channel": {"type": "string", "description": "可选通道过滤，默认全部"},
+                "thread_id": {"type": "string", "description": tr("이벤트의 스레드 ID로 한 건만 조회", "Read only the thread identified by the event.")},
+                "channel": {"type": "string", "description": tr("선택적 채널 필터. 기본값은 모든 채널", "Optional channel filter. Defaults to all channels.")},
             },
         },
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True},
@@ -921,13 +923,13 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "dot_reply",
         "title": "Submit Dot Reply",
-        "description": "[Dot 专用] 按 thread_id 提交普通对话回复。有 agent_id 的批次任务使用 agent_complete 逐路回传，无需再次合并回复。",
+        "description": tr("[Dot] 일반 작업의 thread_id에 답변합니다. 배치는 agent_complete를 사용하세요.", "[Dot] Reply to an ordinary thread. For batches use agent_complete."),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "thread_id": {"type": "string", "description": "对应的任务线程 ID"},
-                "body": {"type": "string", "description": "该对话的完整回复原文，保留必要的验证结果和未完成事项。"},
-                "models_used": {"type": "string", "description": f"可选，按实际情况填写原生子代理模型与思考强度（如 2x {ASTRA} high）"},
+                "thread_id": {"type": "string", "description": tr("작업 스레드 ID", "Task thread ID")},
+                "body": {"type": "string", "description": tr("검증 결과와 남은 작업을 포함한 답변", "Reply including verification and outstanding work")},
+                "models_used": {"type": "string", "description": tr("확인된 실제 모델과 강도만 입력(선택)", "Optional observed model and effort only")},
             },
             "required": ["thread_id", "body"],
         },
@@ -936,12 +938,12 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "dot_status_update",
         "title": "Update Task Progress",
-        "description": "[Dot 专用] 按 thread_id 上报普通对话进度。有 agent_id 的批次任务使用 agent_progress。",
+        "description": tr("[Dot] 일반 작업 진행 상황을 기록합니다. 배치는 agent_progress를 사용하세요.", "[Dot] Record progress for a thread. Use agent_progress for batches."),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "thread_id": {"type": "string", "description": "对应的任务线程 ID"},
-                "note": {"type": "string", "description": "简短实时进度说明"},
+                "thread_id": {"type": "string", "description": tr("작업 스레드 ID", "Task thread ID")},
+                "note": {"type": "string", "description": tr("간단한 진행 메모", "Short progress note")},
             },
             "required": ["thread_id", "note"],
         },
@@ -1006,7 +1008,7 @@ async def handle_tool_call(http_client: httpx.AsyncClient, name: str, args: Dict
     if name == "send_to_dot":
         body = str(args.get("body") or "").strip()
         if not body:
-            return tool_text("body 不能为空。", is_error=True)
+            return tool_text(tr("body가 필요합니다.", "body is required."), is_error=True)
         subject = str(args.get("subject") or "").strip()
         thread_id = str(args.get("thread_id") or "").strip()
         channel = str(args.get("channel") or "default").strip() or "default"
@@ -1039,6 +1041,8 @@ async def handle_tool_call(http_client: httpx.AsyncClient, name: str, args: Dict
                 "subject": subj,
                 "chat_url": "http://127.0.0.1:18787/chat",
                 "webhook_deliveries": deliveries,
+                "webhook_accepted": any(d.get("ok") for d in deliveries),
+                "worker_receipt": "unconfirmed",
                 "active_dot_subscriptions": len(active_subscriptions("task.dispatched")),
             }
         )
@@ -1046,7 +1050,7 @@ async def handle_tool_call(http_client: httpx.AsyncClient, name: str, args: Dict
     if name == "get_dot_reply":
         tid = str(args.get("thread_id") or "").strip()
         if not tid:
-            return tool_text("thread_id 不能为空。", is_error=True)
+            return tool_text(tr("thread_id가 필요합니다.", "thread_id is required."), is_error=True)
         wait_sec = max(0, min(45, int(args.get("wait_seconds") or 0)))
         latest_only = bool(args.get("latest_only", False))
         deadline = now_ts() + wait_sec
@@ -1055,16 +1059,18 @@ async def handle_tool_call(http_client: httpx.AsyncClient, name: str, args: Dict
             await asyncio.sleep(1.5)
             t = get_thread_full(tid)
         if not t:
-            return tool_text(f"未找到线程：{tid}", is_error=True)
+            return tool_text(tr(f"스레드를 찾을 수 없습니다 ({tid})", f"Thread not found ({tid})"), is_error=True)
         if latest_only:
-            dot_msgs = [m for m in t["messages"] if m["sender"] == "dot"]
+            last = t["messages"][-1] if t["messages"] else None
+            current = last if last and last["sender"] == "dot" and t["status"] == "replied" else None
             return tool_text(
                 {
                     "thread_id": t["id"],
                     "subject": t["subject"],
                     "status": t["status"],
                     "progress_note": t["progress_note"],
-                    "latest_reply": dot_msgs[-1] if dot_msgs else None,
+                    "latest_reply": current,
+                    "worker_receipt": "reply" if current else "progress" if t["progress_note"] else "unconfirmed",
                 }
             )
         return tool_text(t)
@@ -1098,33 +1104,38 @@ async def handle_tool_call(http_client: httpx.AsyncClient, name: str, args: Dict
 
     if name == "get_pending_tasks":
         ch = str(args.get("channel") or "").strip()
-        snap = list_all_threads_snapshot(limit=30)
-        pending = []
-        for t in snap["threads"]:
-            # Active batches are recovered via get_pending_runs. Completed threads can have ordinary follow-ups.
-            if t["status"] != "waiting" or (t["run"] and t["run"]["active_count"]):
-                continue
-            if ch and t["channel"] != ch:
-                continue
-            latest_msg = t["messages"][-1] if t["messages"] else None
-            pending.append(
-                {
-                    "thread_id": t["id"],
-                    "subject": t["subject"],
-                    "channel": t["channel"],
-                    "waiting_since": fmt_dt(t["waiting_since"]),
-                    "latest_message_id": latest_msg["id"] if latest_msg else "",
-                    "body": latest_msg["body"] if latest_msg else "",
-                }
-            )
-        return tool_text({"pending_count": len(pending), "tasks": pending})
+        tid = args.get("thread_id")
+        if tid is not None and (not isinstance(tid, str) or not tid.strip()):
+            return tool_text(tr("스레드 ID를 확인하세요.", "Invalid thread ID."), is_error=True)
+        # Apply filters before limiting. Completed work must not hide pending tasks.
+        marks = ",".join("?" for _ in TERMINAL)
+        with closing(db_connect()) as conn:
+            rows = conn.execute(f"""
+                SELECT t.id, t.subject, t.channel, t.waiting_since, m.id AS mid, m.body
+                FROM threads t
+                JOIN messages m ON m.rowid = (
+                    SELECT newest.rowid FROM messages newest WHERE newest.thread_id=t.id
+                    ORDER BY newest.created_at DESC, newest.rowid DESC LIMIT 1
+                )
+                WHERE t.status='waiting' AND (?='' OR t.channel=?)
+                AND (? IS NULL OR t.id=?)
+                AND NOT EXISTS (SELECT 1 FROM agents a WHERE a.run_id=t.id
+                                AND a.status NOT IN ({marks}))
+                ORDER BY t.updated_at DESC, t.rowid DESC LIMIT 31
+            """, (ch, ch, tid, tid, *TERMINAL)).fetchall()
+        pending = [
+            dict(thread_id=r["id"], subject=r["subject"], channel=r["channel"],
+                 waiting_since=fmt_dt(r["waiting_since"]), latest_message_id=r["mid"], body=r["body"])
+            for r in rows[:30]
+        ]
+        return tool_text({"pending_count": len(pending), "tasks": pending, "has_more": len(rows)>30})
 
     if name == "dot_reply":
         tid = str(args.get("thread_id") or "").strip()
         body = str(args.get("body") or "").strip()
         models_used = str(args.get("models_used") or "").strip()
         if not tid or not body:
-            return tool_text("thread_id 和 body 不能为空。", is_error=True)
+            return tool_text(tr("thread_id와 body가 필요합니다.", "thread_id and body are required."), is_error=True)
         run_info = runtime.get(tid, details=False)
         keep_waiting = bool(run_info and run_info.get("active_count", 0) > 0)
         res = append_dot_reply(thread_id=tid, body=body, models_used=models_used, structured=keep_waiting)
@@ -1134,11 +1145,11 @@ async def handle_tool_call(http_client: httpx.AsyncClient, name: str, args: Dict
         tid = str(args.get("thread_id") or "").strip()
         note = str(args.get("note") or "").strip()
         if not tid or not note:
-            return tool_text("thread_id 和 note 不能为空。", is_error=True)
+            return tool_text(tr("thread_id와 note가 필요합니다.", "thread_id and note are required."), is_error=True)
         res = update_dot_progress(thread_id=tid, note=note)
         return tool_text(res, is_error=not res.get("ok"))
 
-    return tool_text(f"未知工具：{name}", is_error=True)
+    return tool_text(tr(f"알 수 없는 도구 ({name})", f"Unknown tool ({name})"), is_error=True)
 
 
 async def handle_events_subscribe(
@@ -1285,14 +1296,14 @@ async def spawn_native_run(http_client, args, *, local_receiver=None):
     title = require_text(args, "run_title", 300)
     mode = args.get("execution_mode", "subagent")
     if mode not in ("subagent", "direct"):
-        raise RuntimeErrorDetail("execution_mode 必须是 subagent 或 direct。")
+        raise RuntimeErrorDetail(tr("execution_mode는 subagent 또는 direct여야 합니다.", "execution_mode must be subagent or direct."))
     channel = require_text(args, "channel", 100, optional=True) or "default"
     timeout = integer(args.get("wait_seconds", 0), "wait_seconds", 0, 45)
     specs, warnings, error = validate_and_lint_agents(args.get("agents"), execution_mode=mode)
     if error:
         raise RuntimeErrorDetail(error)
     if mode == "direct" and len(specs) != 1:
-        raise RuntimeErrorDetail("direct 模式每次仅支持单条任务。")
+        raise RuntimeErrorDetail(tr("direct는 작업 한 건만 지원합니다.", "direct supports one task at a time."))
     run_id = new_id("run")
     with closing(db_connect()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
@@ -1302,7 +1313,7 @@ async def spawn_native_run(http_client, args, *, local_receiver=None):
             artifact_meta=artifacts, resume_contexts=history,
         )
         if len(body.encode()) > 1024 * 1024:
-            raise RuntimeErrorDetail("派发正文不能超过 1 MiB，较大内容请改用 workspace_artifact 传递。")
+            raise RuntimeErrorDetail(tr("본문은 1 MiB까지입니다. 큰 파일은 workspace_artifact를 사용하세요.", "Message limit is 1 MiB. Use workspace_artifact for larger data."))
         _, _, _, _, cursor = create_or_append_gemini_message(
             body=body, subject=title, thread_id=run_id, channel=channel, connection=conn,
         )
@@ -1325,12 +1336,12 @@ async def wait_native_runs(args):
     run_id = require_text(args, "run_id", 100, optional=True)
     ids = string_list(args.get("agent_ids", []), "agent_ids")
     if not run_id and not ids:
-        raise RuntimeErrorDetail("请提供 run_id 或 agent_ids。")
+        raise RuntimeErrorDetail(tr("run_id 또는 agent_ids가 필요합니다.", "Provide run_id or agent_ids."))
     if len(ids) > 50:
-        raise RuntimeErrorDetail("单次最多查询 50 个子代理。")
+        raise RuntimeErrorDetail(tr("한 번에 최대 50개까지 조회할 수 있습니다.", "Query up to 50 agents at a time."))
     mode = args.get("wait_mode", "poll")
     if mode not in ("any", "all", "poll"):
-        raise RuntimeErrorDetail("wait_mode 必须是 poll、any 或 all。")
+        raise RuntimeErrorDetail(tr("wait_mode는 poll, any, all 중 하나입니다.", "wait_mode must be poll, any or all."))
     timeout = integer(args.get("wait_seconds", 0), "wait_seconds", 0, 45)
     seq = integer(args.get("since_seq", 0), "since_seq", 0, 2**63-1)
     with closing(db_connect()) as conn:
@@ -1339,9 +1350,9 @@ async def wait_native_runs(args):
             if (row := conn.execute("SELECT run_id FROM agents WHERE id = ?", (agent_id,)).fetchone())
         ))
         if ids and sum(conn.execute("SELECT 1 FROM agents WHERE id = ?", (agent_id,)).fetchone() is not None for agent_id in ids) != len(ids):
-            raise RuntimeErrorDetail("部分 agent_ids 不存在。")
+            raise RuntimeErrorDetail(tr("일부 agent_ids를 찾을 수 없습니다.", "Some agent IDs were not found."))
     if run_id and run_ids and run_ids != [run_id]:
-        raise RuntimeErrorDetail("传入的 agent_ids 不属于指定的 run_id。")
+        raise RuntimeErrorDetail(tr("agent_ids가 지정된 run_id와 일치하지 않습니다.", "Agent IDs do not belong to this run."))
     run_ids = [run_id] if run_id else run_ids
     deadline = asyncio.get_running_loop().time() + timeout
     while True:
@@ -1351,7 +1362,7 @@ async def wait_native_runs(args):
             for rid in run_ids
         ]
         if any(run is None for run in runs):
-            raise RuntimeErrorDetail("未找到对应的任务批次。")
+            raise RuntimeErrorDetail(tr("해당 배치를 찾을 수 없습니다.", "Batch not found."))
         agents = [agent for run in runs for agent in run["agents"]]
         done = all(agent["status"] in TERMINAL for agent in agents)
         triggered = (
@@ -1420,7 +1431,7 @@ def structured_legacy_callback(name, args):
             return None
         event = {"start": "agent_start", "progress": "agent_progress", "ask": "agent_ask"}.get(payload.get("event"))
         if event is None:
-            raise RuntimeErrorDetail("event 必须是 start、progress 或 ask。")
+            raise RuntimeErrorDetail(tr("event는 start, progress, ask 중 하나입니다.", "event must be start, progress or ask."))
         return runtime.report(event, payload, expected_run=run_id)
     try:
         payload = json.loads(require_text(args, "models_used", 10000, optional=True))
@@ -1436,7 +1447,7 @@ async def handle_role_tool(http_client, name, args, *, orchestrator, local):
     try:
         available = _ORCHESTRATOR_NAMES if orchestrator else _WORKER_NAMES | _LEGACY_READS
         if name not in available and not (local and name in _WORKER_NAMES | _LEGACY_READS):
-            return tool_text(f"当前 MCP 入口未开放工具：{name}", is_error=True)
+            return tool_text(tr(f"이 연결에서 사용할 수 없는 도구 ({name})", f"Tool unavailable on this connection ({name})"), is_error=True)
         if name == "spawn_subagents":
             result = await spawn_native_run(http_client, args)
         elif name == "wait_subagents":
@@ -1450,7 +1461,7 @@ async def handle_role_tool(http_client, name, args, *, orchestrator, local):
         elif name == "list_subagents":
             status = args.get("status", "all")
             if status not in ("all", "active", "needs_input", "completed"):
-                raise RuntimeErrorDetail("status 必须是 all、active、needs_input 或 completed。")
+                raise RuntimeErrorDetail(tr("status는 all, active, needs_input, completed 중 하나입니다.", "status must be all, active, needs_input or completed."))
             result = runtime.list(limit=integer(args.get("limit", 15), "limit", 1, 50), status=status)
             result["active_dot_subscriptions"] = len(active_subscriptions("task.dispatched"))
             if args.get("include_runtime_specs"):
@@ -1487,7 +1498,7 @@ async def dispatch_jsonrpc_message(
     capabilities = {"tools": {}} if orchestrator else {"tools": {}, "events": {}}
     server_info = {
         "name": "gemini2dot-orchestrator" if orchestrator else "gemini2dot-bridge",
-        "title": "DotMCP Native Subagents" if orchestrator else "主控 ↔ Dot Realtime MCP Bridge",
+        "title": "DotMCP Native Subagents" if orchestrator else tr("총괄 ↔ Dot 실시간 MCP 브리지", "Controller ↔ Dot Realtime MCP Bridge"),
         "version": "0.1.0-alpha.2",
     }
     if not isinstance(params, dict):
@@ -1620,7 +1631,7 @@ async def protected_resource_meta(request: Request) -> JSONResponse:
             "authorization_servers": [PUBLIC_ORIGIN],
             "bearer_methods_supported": ["header"],
             "scopes_supported": [ORCHESTRATOR_SCOPE] if orchestrator else ["mcp:tools", "mcp:events"],
-            "resource_name": "DotMCP Native Subagents" if orchestrator else "主控 ↔ Dot Realtime MCP Bridge",
+            "resource_name": "DotMCP Native Subagents" if orchestrator else tr("총괄 ↔ Dot 실시간 MCP 브리지", "Controller ↔ Dot Realtime MCP Bridge"),
         }
     )
 
@@ -1709,13 +1720,13 @@ def render_password_page(
     )
     err_html = ""
     if locked_sec > 0:
-        err_html = f'<div class="alert">连续验证失败过多，已锁定 {locked_sec} 秒后再试。</div>'
+        err_html = f'<div class="alert">' + tr(f"인증 실패 횟수를 초과했습니다. {locked_sec}초 뒤 다시 시도하세요.", f"Too many attempts. Retry in {locked_sec} seconds.") + '</div>'
     elif error_msg:
         err_html = f'<div class="alert">{html.escape(error_msg)}</div>'
     dis = "disabled" if locked_sec > 0 else ""
-    deny_btn = '<button type="submit" name="decision" value="deny" class="btn-deny" formnovalidate>拒绝</button>' if show_deny else ""
+    deny_btn = '<button type="submit" name="decision" value="deny" class="btn-deny" formnovalidate>' + tr("거부", "Deny") + '</button>' if show_deny else ""
     return f"""<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="{lang()}">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1769,11 +1780,11 @@ def render_password_page(
     {err_html}
     <form method="post" action="{html.escape(action)}">
       {hidden_html}
-      <label for="pw">授权密码</label>
-      <input id="pw" name="password" type="password" placeholder="输入 启动窗口显示的授权密码" required {dis} autofocus />
+      <label for="pw">{tr('승인 암호', 'Authorization password')}</label>
+      <input id="pw" name="password" type="password" placeholder="{tr('시작 창에 표시된 승인 암호 입력', 'Enter the password from the launch window')}" required {dis} autofocus />
       <div class="actions">
         {deny_btn}
-        <button type="submit" name="decision" value="approve" class="btn-approve" {dis}>确认</button>
+        <button type="submit" name="decision" value="approve" class="btn-approve" {dis}>{tr('승인', 'Approve')}</button>
       </div>
     </form>
   </div>
@@ -1792,13 +1803,13 @@ async def oauth_authorize_get(request: Request) -> Response:
     code_challenge_method = q.get("code_challenge_method", "").strip()
     resource = q.get("resource", "").strip() or (ORCHESTRATOR_URL if ORCHESTRATOR_SCOPE in scope.split() else RESOURCE_URL)
     if resource not in (RESOURCE_URL, ORCHESTRATOR_URL):
-        return HTMLResponse("<h3>无效的 MCP 资源</h3>", status_code=400)
+        return HTMLResponse(tr("<h3>유효하지 않은 MCP 리소스</h3>", "<h3>Invalid MCP resource</h3>"), status_code=400)
     if resource == ORCHESTRATOR_URL:
         scope = ORCHESTRATOR_SCOPE
 
     client = get_client(client_id)
     if not client or not redirect_uri_allowed(client, redirect_uri):
-        return HTMLResponse("<h3>无效的 client_id 或 redirect_uri</h3>", status_code=400)
+        return HTMLResponse(tr("<h3>잘못된 client_id 또는 redirect_uri</h3>", "<h3>Invalid client_id or redirect_uri</h3>"), status_code=400)
     if response_type != "code":
         return RedirectResponse(append_query(redirect_uri, {"error": "unsupported_response_type", "state": state, "iss": PUBLIC_ORIGIN}), status_code=302)
     if not code_challenge or code_challenge_method.upper() != "S256":
@@ -1817,16 +1828,16 @@ async def oauth_authorize_get(request: Request) -> Response:
     }
     return HTMLResponse(
         render_password_page(
-            title="批准接入 Dot MCP 桥接服务",
+            title=tr("Dot MCP 브리지 연결 승인", "Approve Dot MCP access"),
             badge="OAuth 2.1 · MCP Events 2026-07-28",
-            desc="允许此 AI 客户端（Gemini 或 ChatGPT Dot）接入你的 主控 ↔ Dot 实时通信频道。",
+            desc=tr("이 AI 클라이언트가 총괄과 Dot의 대화 채널에 접근하도록 허용합니다.", "Allow this AI client to access the controller and Dot conversation channel."),
             action="/oauth/authorize",
             meta_rows=[
-                ("请求应用", client.get("client_name") or client_id),
-                ("回调域名", urlparse(redirect_uri).netloc),
-                ("当前 IP", ip),
-                ("授权范围", scope),
-                ("MCP 入口", resource),
+                (tr("요청 앱", "Requesting app"), client.get("client_name") or client_id),
+                (tr("콜백 도메인", "Callback domain"), urlparse(redirect_uri).netloc),
+                (tr("현재 IP", "Current IP"), "***"),
+                (tr("권한 범위", "Scope"), scope),
+                (tr("MCP 주소", "MCP endpoint"), resource),
             ],
             hidden_fields=fields,
             locked_sec=locked,
@@ -1847,13 +1858,13 @@ async def oauth_authorize_post(request: Request) -> Response:
     code_challenge = str(form.get("code_challenge", "")).strip()
     resource = str(form.get("resource", RESOURCE_URL)).strip()
     if resource not in (RESOURCE_URL, ORCHESTRATOR_URL):
-        return HTMLResponse("<h3>无效的 MCP 资源</h3>", status_code=400)
+        return HTMLResponse(tr("<h3>유효하지 않은 MCP 리소스</h3>", "<h3>Invalid MCP resource</h3>"), status_code=400)
     if resource == ORCHESTRATOR_URL:
         scope = ORCHESTRATOR_SCOPE
 
     client = get_client(client_id)
     if not client or not redirect_uri_allowed(client, redirect_uri):
-        return HTMLResponse("<h3>非法授权请求</h3>", status_code=400)
+        return HTMLResponse(tr("<h3>잘못된 승인 요청</h3>", "<h3>Invalid authorization request</h3>"), status_code=400)
     if decision != "approve":
         return RedirectResponse(append_query(redirect_uri, {"error": "access_denied", "state": state, "iss": PUBLIC_ORIGIN}), status_code=302)
 
@@ -1868,28 +1879,28 @@ async def oauth_authorize_post(request: Request) -> Response:
         "resource": resource,
     }
     meta = [
-        ("请求应用", client.get("client_name") or client_id),
-        ("回调域名", urlparse(redirect_uri).netloc),
-        ("当前 IP", ip),
-        ("授权范围", scope),
-        ("MCP 入口", resource),
+        (tr("요청 앱", "Requesting app"), client.get("client_name") or client_id),
+        (tr("콜백 도메인", "Callback domain"), urlparse(redirect_uri).netloc),
+        (tr("현재 IP", "Current IP"), "***"),
+        (tr("권한 범위", "Scope"), scope),
+        (tr("MCP 주소", "MCP endpoint"), resource),
     ]
 
     locked = check_lockout(ip)
     if locked > 0:
         return HTMLResponse(
-            render_password_page(title="批准接入 Dot MCP 桥接服务", badge="OAuth 2.1", desc="", action="/oauth/authorize", meta_rows=meta, hidden_fields=fields, locked_sec=locked),
+            render_password_page(title=tr("Dot MCP 브리지 연결 승인", "Approve Dot MCP access"), badge="OAuth 2.1", desc="", action="/oauth/authorize", meta_rows=meta, hidden_fields=fields, locked_sec=locked),
             status_code=429,
         )
     if not consume_csrf(csrf):
         return HTMLResponse(
-            render_password_page(title="批准接入 Dot MCP 桥接服务", badge="OAuth 2.1", desc="", action="/oauth/authorize", meta_rows=meta, hidden_fields=fields, error_msg="页面会话已过期，请重新提交。"),
+            render_password_page(title=tr("Dot MCP 브리지 연결 승인", "Approve Dot MCP access"), badge="OAuth 2.1", desc="", action="/oauth/authorize", meta_rows=meta, hidden_fields=fields, error_msg=tr("페이지 세션이 만료되었습니다. 다시 제출하세요.", "Page session expired. Submit again.")),
             status_code=400,
         )
     if not APPROVAL_PASSWORD or not hmac.compare_digest(password, APPROVAL_PASSWORD):
         locked_now = record_login_failure(ip)
         return HTMLResponse(
-            render_password_page(title="批准接入 Dot MCP 桥接服务", badge="OAuth 2.1", desc="", action="/oauth/authorize", meta_rows=meta, hidden_fields=fields, error_msg="审批密码错误。", locked_sec=locked_now),
+            render_password_page(title=tr("Dot MCP 브리지 연결 승인", "Approve Dot MCP access"), badge="OAuth 2.1", desc="", action="/oauth/authorize", meta_rows=meta, hidden_fields=fields, error_msg=tr("승인 암호가 일치하지 않습니다.", "Incorrect authorization password."), locked_sec=locked_now),
             status_code=429 if locked_now else 403,
         )
 
@@ -2071,7 +2082,7 @@ async def ag_send(request: Request) -> JSONResponse:
     subject = str(body_json.get("subject") or "").strip()
     thread_id = str(body_json.get("thread_id") or "").strip()
     if thread_id and runtime.get(thread_id, details=False):
-        return JSONResponse({"error": "结构化批次请使用 steer_subagent"}, status_code=400)
+        return JSONResponse({"error": tr("구조화된 배치는 steer_subagent를 사용하세요.", "Use steer_subagent for structured batches.")}, status_code=400)
     channel = str(body_json.get("channel") or "default").strip() or "default"
 
     tid, mid, subj, evt_id, cursor = create_or_append_gemini_message(
@@ -2133,9 +2144,9 @@ async def chat_page(request: Request) -> Response:
         return_run = request.query_params.get("run", "")[:100]
         return HTMLResponse(
             render_password_page(
-                title="DotMCP 任务面板",
-                badge="本地访问",
-                desc="输入启动窗口中的授权密码查看 主控 ↔ Dot 实时对话记录与 Webhook 订阅状态。",
+                title=tr("DotMCP 작업 목록", "DotMCP tasks"),
+                badge=tr("로컬 접근", "Local access"),
+                desc=tr("시작 창의 승인 암호로 대화와 웹훅 구독 상태를 확인하세요.", "Enter the launch password to inspect conversations and webhook subscriptions."),
                 action="/chat/login",
                 meta_rows=[],
                 hidden_fields={"csrf": issue_csrf(), "run": return_run},
@@ -2159,7 +2170,7 @@ async def chat_login_post(request: Request) -> Response:
     locked = check_lockout(ip)
     if locked > 0:
         return HTMLResponse(
-            render_password_page(title="DotMCP 任务面板", badge="本地访问", desc="", action="/chat/login", meta_rows=[], hidden_fields=fields, show_deny=False, locked_sec=locked),
+            render_password_page(title=tr("DotMCP 작업 목록", "DotMCP tasks"), badge=tr("로컬 접근", "Local access"), desc="", action="/chat/login", meta_rows=[], hidden_fields=fields, show_deny=False, locked_sec=locked),
             status_code=429,
         )
     if not consume_csrf(csrf):
@@ -2167,7 +2178,7 @@ async def chat_login_post(request: Request) -> Response:
     if not APPROVAL_PASSWORD or not hmac.compare_digest(password, APPROVAL_PASSWORD):
         locked_now = record_login_failure(ip)
         return HTMLResponse(
-            render_password_page(title="DotMCP 任务面板", badge="本地访问", desc="", action="/chat/login", meta_rows=[], hidden_fields=fields, show_deny=False, error_msg="密码错误。", locked_sec=locked_now),
+            render_password_page(title=tr("DotMCP 작업 목록", "DotMCP tasks"), badge=tr("로컬 접근", "Local access"), desc="", action="/chat/login", meta_rows=[], hidden_fields=fields, show_deny=False, error_msg=tr("암호가 일치하지 않습니다.", "Incorrect password."), locked_sec=locked_now),
             status_code=429 if locked_now else 403,
         )
 
@@ -2225,7 +2236,7 @@ async def chat_api_control(request: Request) -> Response:
     try:
         args = await request.json()
         if not isinstance(args, dict):
-            raise RuntimeErrorDetail("请求须为 JSON 对象。")
+            raise RuntimeErrorDetail(tr("JSON 객체가 필요합니다.", "Expected a JSON object."))
         result = await steer_native_run(request.app.state.http_client, args, sender="user")
     except ValueError as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
@@ -2240,16 +2251,16 @@ async def chat_api_message(request: Request) -> Response:
     try:
         args = await request.json()
         if not isinstance(args, dict):
-            raise ValueError("请求须为 JSON 对象。")
+            raise ValueError(tr("JSON 객체가 필요합니다.", "Expected a JSON object."))
     except Exception:
         return JSONResponse({"error": "invalid json"}, status_code=400)
     thread_id = str(args.get("thread_id") or "").strip()
     body = str(args.get("message") or "").strip()
     subject = str(args.get("subject") or "").strip()
     if not body:
-        return JSONResponse({"error": "消息不能为空。"}, status_code=400)
+        return JSONResponse({"error": tr("메시지를 입력하세요.", "Message is required.")}, status_code=400)
     if len(body.encode("utf-8")) > 200_000:
-        return JSONResponse({"error": "消息过长。"}, status_code=400)
+        return JSONResponse({"error": tr("메시지가 너무 깁니다.", "Message too long.")}, status_code=400)
     tid, mid, subj, evt_id, cursor = create_or_append_gemini_message(
         body=body, subject=subject, thread_id=thread_id, sender="user"
     )

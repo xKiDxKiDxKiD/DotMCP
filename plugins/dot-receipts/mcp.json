@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "dot-receipts": {
+      "type": "stdio",
+      "command": "python",
+      "args": [
+        "-I",
+        "-B",
+        "${PLUGIN_ROOT}/receipts.py"
+      ],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

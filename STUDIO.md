@@ -45,3 +45,18 @@ It accepts no shell commands or filesystem paths. Run `python linux_proof.py` to
 Existing proof directories block replay. Keep the directory private.
 
 Linux 실행과 파일 회수는 별도 원장에 기록합니다. 내장 시험은 모델을 호출하지 않으며 Dot 계정의 구독이나 원격 수신을 검증하지 않습니다.
+
+## Direct SSH transfer · SSH 직접 송수신
+
+Use an existing trusted OpenSSH alias to an Ubuntu host. Copy `studio_ssh.py` to `~/.dotmcp/studio-transfer/studio_ssh.py` on the server. The client uses its own checkout. Both ends need Python 3 and filesystems with hard links. Only put approved, immutable regular files in the transfer directory. Use a new ASCII ID for each revision.
+
+기존 SSH 연결에서 승인한 파일만 전송합니다. Ubuntu의 `~/.dotmcp/studio-transfer/studio_ssh.py`에 같은 스크립트를 준비하고 송신 장비의 `~/.dotmcp/studio-transfer/`에 파일을 둡니다. 파일마다 고유한 영문·숫자 이름을 사용하세요.
+
+```sh
+python studio_ssh.py push ALIAS cut-01.bin
+python studio_ssh.py pull ALIAS reviewed-01.bin
+```
+
+An interrupted transfer can resume with the same command after a prefix hash check. The receiver verifies the complete SHA-256 before publishing. Mismatched destinations are never replaced. SSH spools are temporary staging, not backup. This CLI is independent of the MCP worker and does not grant shell access to Dot.
+
+중단된 전송은 같은 명령을 사용하면 기존 조각을 대조한 뒤 이어받습니다. 전체 SHA-256이 일치해야 수신 파일이 완성됩니다. 다른 내용의 기존 파일은 덮어쓰지 않습니다. 스풀은 임시 작업용입니다. Dot 작업 결과의 수신·승인과 SSH 파일 검증은 각각 확인합니다.

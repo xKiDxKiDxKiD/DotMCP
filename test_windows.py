@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import server
+from i18n import tr
 from runtime_spec import ASTRA, normalize_env, validate_and_lint_agents
 
 
@@ -18,7 +19,7 @@ class WindowsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(normalize_env("local"), "local_mac")
         self.assertEqual(normalize_env(""), "cloud_computer")
         self.assertNotEqual(normalize_env("darwin"), "local_windows")
-        for alias in ["Win", "Windows 11", "本地 Windows", "local_win"]:
+        for alias in ["Win", "Windows 11", "本地 Windows", "local_win", "로컬 Windows"]:
             self.assertEqual(normalize_env(alias), "local_windows")
         _, _, err = validate_and_lint_agents([{"prompt": "test", "environment": "invalid"}],
                                              execution_mode="direct")
@@ -40,9 +41,10 @@ class WindowsTest(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(result["warnings"])
                 rid = result["run_id"]
                 body = server.get_thread_full(rid)["messages"][0]["body"]
-                self.assertIn("本地 Windows", body)
+                self.assertIn(tr("승인된 로컬 Windows", "Authorized local Windows"), body)
                 self.assertIn(win["workdir"], body)
-                self.assertIn("仅只读", body)
+                self.assertIn(tr("읽기 전용", "read-only"), body)
+                self.assertIn(win["prompt"], body)
                 if mode == "subagent":
                     self.assertIn(mac["workdir"], body)
                 server.runtime.report("agent_complete", dict(agent_id=result["agent_ids"][0],
